@@ -121,6 +121,58 @@ tr.grp td{background:var(--pale);font:700 15px var(--serif)}
 tfoot td{background:var(--dark);color:#fff;font-weight:700;border-top:0}
 .note{margin-top:12px;color:var(--muted);font-size:13px}
 
+
+/* permits */
+.tools2{display:flex;gap:10px;margin:14px 0 10px;flex-wrap:wrap}
+.tools2 input{flex:1 1 200px}
+.in,.tools2 input,dialog input,dialog select,dialog textarea{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;font:inherit;color:var(--ink)}
+.pbtn{background:var(--btn);color:var(--btnink);border:0;border-radius:10px;padding:11px 18px;font-weight:700;min-height:44px}
+.ghost{background:transparent;border:1.5px solid var(--btn);color:var(--btn);border-radius:10px;padding:9px 14px;font-weight:700}
+.ghost.danger{border-color:#b3412c;color:#b3412c}
+.small{padding:6px 11px;font-size:13.5px;border-radius:8px}
+.chips2{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.chip2{flex:0 0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+.chip2[aria-pressed="true"]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.lock{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.item{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;border-left:8px solid var(--mid)}
+.item.bad{border-left-color:#c0432b}.item.warn{border-left-color:#d9a21b}.item.none{border-left-color:var(--line)}
+.item .inn{padding:14px 16px}
+.kind{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.inum{font:700 19px/1.2 var(--serif);margin:3px 0 2px}
+.meta{color:var(--muted);font-size:14.5px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.dates div{background:var(--pale);border-radius:10px;padding:8px 10px}
+.dates small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.dates b{font-size:15px}
+.st{display:inline-block;margin-top:10px;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13.5px;background:var(--pale)}
+.st.bad{background:var(--bad);color:var(--badink)}.st.warn{background:var(--amber);color:var(--amberink)}
+.stat{margin-left:8px;color:var(--muted);font-size:13.5px;font-weight:700}
+.notes{margin:10px 0 0;font-size:14.5px;white-space:pre-wrap}
+.dlink{display:inline-block;margin-top:8px;font-weight:700;font-size:14.5px;color:var(--mid)}
+.acts{display:flex;gap:8px;padding:0 16px 14px}
+.prop{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;border-left:8px solid var(--mid);margin-bottom:12px}
+.prop.bad{border-left-color:#c0432b}.prop.warn{border-left-color:#d9a21b}.prop.none{border-left-color:var(--line)}
+.phead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:none;border:0;padding:14px 16px;color:inherit;min-height:64px}
+.phead>span:first-child{display:block;min-width:0}
+.paddr{display:block;font:700 20px/1.2 var(--serif)}
+.pmeta{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
+.chev{flex-shrink:0;font-size:20px;color:var(--muted);transition:transform .15s}
+.phead[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.pbody{border-top:1px solid var(--line);padding:12px;display:grid;gap:10px;background:var(--bg)}
+.pbody[hidden]{display:none}
+.pbody .item{border-left-width:6px}
+.empty2{text-align:center;padding:40px 18px;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted)}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,30,18,.6)}
+.dlg{padding:20px;display:grid;gap:12px}
+.dlg h3{margin:0;font:700 22px var(--serif)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.dfoot{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+.err{color:var(--badink);font-weight:700;font-size:14px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.toast.on{opacity:1}
+@media (max-width:560px){.g2{grid-template-columns:1fr}}
 footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:no-preference){ .view{animation:fade .18s ease-out} @keyframes fade{from{opacity:.4}to{opacity:1}} }
 </style>
@@ -168,9 +220,52 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
     <div class="scroll"><table id="ptable"></table></div>
     <p class="note">Furnished pricing includes all utilities (electric, gas, water and trash). It is marketed as all inclusive for hospital referral and ALE or insurance displacement tenants.</p>
   </section>
+
+  <!-- PERMITS -->
+  <section class="view hidden" id="v-permits">
+    <button class="open" data-go="home" style="margin-bottom:14px">Back to Home</button>
+    <h2>Permits and Licenses</h2>
+    <p class="sub">Registrations, rental licenses, and permits. Shared live between you and Brandon.</p>
+    <p class="lock" id="lockline"></p>
+    <div class="tools2"><input type="search" id="pq" placeholder="Search address, number, or entity" aria-label="Search"><button class="pbtn" id="addBtn">Add item</button><button class="ghost" id="lockBtn">Unlock editing</button></div>
+    <div class="chips2" id="pchips" role="group" aria-label="Filter"></div>
+    <div id="plist"></div>
+  </section>
 </main>
 
 <footer>duckettmgmt.com</footer>
+<dialog id="dlg"><div class="dlg">
+  <h3 id="dlgTitle">Add item</h3>
+  <div class="g2">
+    <div class="f"><label for="f_kind">Type</label><select id="f_kind"><option>Rental License</option><option>Property Registration</option><option>Permit</option></select></div>
+    <div class="f"><label for="f_status">Status</label><select id="f_status"><option>Active</option><option>Applied</option><option>In review</option><option>Issued</option><option>Inspection scheduled</option><option>Renewal submitted</option><option>Passed</option><option>Closed</option></select></div>
+  </div>
+  <div class="f"><label for="f_address">Property address</label><input id="f_address" list="props" placeholder="Pick one or type an address"></div>
+  <datalist id="props"><option value="1905 McCulloh St"><option value="1927 Druid Hill Ave"><option value="1937 Druid Hill Ave"><option value="1923 Druid Hill Ave"><option value="1713 Druid Hill Ave"><option value="2032 McCulloh St"><option value="1421 McCulloh St"><option value="1423 McCulloh St"><option value="731 Newington Ave"><option value="2120 Bolton St"></datalist>
+  <div class="g2">
+    <div class="f"><label for="f_number" id="numLabel">Permit number</label><input id="f_number"></div>
+    <div class="f"><label for="f_entity">Owner entity</label><input id="f_entity"></div>
+  </div>
+  <div class="f" id="permitTypeRow" style="display:none"><label for="f_ptype">Permit type</label><select id="f_ptype"><option value="">Choose one</option><option>Building</option><option>Electrical</option><option>Plumbing</option><option>Electrical and Plumbing</option><option>Mechanical</option><option>Demolition</option><option>Other</option></select></div>
+  <div class="g2">
+    <div class="f"><label for="f_issued">Issued or approved</label><input type="date" id="f_issued"></div>
+    <div class="f"><label for="f_expires">Expires</label><input type="date" id="f_expires"></div>
+  </div>
+  <div class="f"><label for="f_link">Document link (optional, https only)</label><input id="f_link" inputmode="url" placeholder="Paste a Dropbox or Drive link"></div>
+  <div class="f"><label for="f_notes">Notes</label><textarea id="f_notes" rows="3"></textarea></div>
+  <div class="err" id="itemErr" role="alert"></div>
+  <div class="dfoot"><button class="ghost" id="cancelBtn">Cancel</button><button class="pbtn" id="saveBtn">Save</button></div>
+</div></dialog>
+<dialog id="pdlg"><div class="dlg">
+  <h3 id="pTitle">Unlock editing</h3>
+  <p class="meta" id="pHelp"></p>
+  <div class="f"><label for="pp1">Passphrase</label><input type="password" id="pp1" autocomplete="current-password"></div>
+  <div class="f" id="pp2row" style="display:none"><label for="pp2">Type it again</label><input type="password" id="pp2" autocomplete="new-password"></div>
+  <div class="err" id="pErr" role="alert"></div>
+  <div class="dfoot"><button class="ghost" id="pCancel">Cancel</button><button class="pbtn" id="pGo">Unlock</button></div>
+</div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
 
 <script>
 (function(){
@@ -178,7 +273,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   var TOOLS = [
     {name:"Financial and Entity", desc:"Entities and banking, with or without a property", url:"https://claude.ai/artifact/DQhAUMJndnfueoWyvVGYfH"},
     {name:"BGE Status Tracker", desc:"Utility status and bills due by property", url:"https://claude.ai/artifact/ERF9C6xnue6D1xZ5v355mM"},
-    {name:"Permits and Licenses", desc:"Registrations, rental licenses, and permits with 15 day expiration alerts", url:"https://claude.ai/artifact/AQQbtwaJ7JaCEr28YXumzC"},
+    {name:"Permits and Licenses", desc:"Registrations, rental licenses, and permits with live expiration alerts", go:"permits"},
     {name:"Door Codes", desc:"Lockbox and door codes for every property", url:"https://duckettcode.netlify.app"},
     {name:"Receipts and Expenses", desc:"Upload receipts, tag by property, entity and card, and export receipt folders by property and vendor", url:"https://claude.ai/artifact/LTzi4Jz3R1zaWWLuNMrBre"},
     {name:"Contract Payment Agreement", desc:"Contractor signature form for agreed payment amounts (Jotform)", url:"https://form.jotform.com/260225918200145"},
@@ -229,26 +324,50 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
     document.getElementById("today").innerHTML=h;
   }
 
-  // ---------- Expiration alerts (snapshot list, counts down on its own) ----------
-  var SNAP = "Nov 30, 2026", SNAP_ISO = "2026-11-30", WARN = 15, SOON = 60, STALE_DAYS = 14, TRACKER = "https://claude.ai/artifact/AQQbtwaJ7JaCEr28YXumzC";
-  var EXP = [
-    ["1927 Druid Hill Ave","Property Registration","R183386","2026-12-31"],
-    ["1927 Druid Hill Ave","Rental License","183386","2028-02-17"],
-    ["1421 McCulloh St","Permit","BRCM-26-019198","2027-03-18"],
-    ["1423 McCulloh St","Permit","BRCM-26-019563","2027-03-28"],
-    ["1923 Druid Hill Ave","Permit","BRCM-26-019239","2027-04-19"],
-    ["1937 Druid Hill Ave","Permit","BRCM-26-019237","2027-04-19"],
-    ["1905 McCulloh St","Permit","BRCM-26-019238","2027-04-20"],
-    ["1423 McCulloh St","Permit","BRCM-26-021634","2027-04-21"],
-    ["1421 McCulloh St","Permit","BRCM-26-006886","2027-04-28"]
-  ];
-  function dleft(iso){ var p=iso.split("-"), d=new Date(+p[0],+p[1]-1,+p[2]), n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()); return Math.round((d-t)/86400000); }
-  function fdate(iso){ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }
+  // ---------- Permits and Licenses (live) ----------
+  var WARN = 15, API = "/api/permits";
+  var items = [], configured = true, loaded = false, mode = "loading", lastSync = null;
+  var pass = "", unlocked = false, filter = "all", openMap = {}, editingId = null;
+  var FIELDS = ["kind","status","address","number","entity","ptype","issued","expires","link","notes"];
+  try {
+    pass = localStorage.getItem("dh_pass") || "";
+    var cc = JSON.parse(localStorage.getItem("dh_cache") || "null");
+    if (cc && Array.isArray(cc.items)) { items = cc.items; lastSync = cc.t; loaded = true; mode = "cached"; }
+  } catch(e){}
+  function $(id){ return document.getElementById(id); }
+  function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){ t.classList.remove("on"); }, 2400); }
+  function dleft(iso){ if(!iso) return null; var p=iso.split("-"), d=new Date(+p[0],+p[1]-1,+p[2]), n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()); return Math.round((d-t)/86400000); }
+  function fdate(iso){ if(!iso) return "Not set"; var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }
   function pl(n,w){ return n+" "+w+(n===1?"":"s"); }
+  function inactive(it){ return it.status === "Closed" || it.status === "Passed"; }
+  function state(it){
+    var n = dleft(it.expires);
+    if (n === null) return {cls:"none", text:"No expiration date set", n:null, alert:false};
+    if (inactive(it)) return {cls:"", text:"Expires "+fdate(it.expires), n:n, alert:false};
+    if (n < 0) return {cls:"bad", text:"Expired "+pl(-n,"day")+" ago", n:n, alert:true};
+    if (n === 0) return {cls:"bad", text:"Expires today", n:n, alert:true};
+    if (n <= WARN) return {cls:"warn", text:"Expires in "+pl(n,"day"), n:n, alert:true};
+    return {cls:"", text:"Expires in "+pl(n,"day"), n:n, alert:false};
+  }
+  function sorted(list){
+    return list.slice().sort(function(a,b){
+      var an=dleft(a.expires), bn=dleft(b.expires);
+      if (an===null && bn===null) return String(a.address).localeCompare(String(b.address));
+      if (an===null) return 1; if (bn===null) return -1; return an-bn;
+    });
+  }
+  function ago(t){ if(!t) return "earlier"; return new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); }
+  function statusLine(){
+    if (mode === "live") return "Live. Updated " + ago(lastSync) + ".";
+    if (mode === "cached") return "Offline. Showing the list saved on this phone from " + ago(lastSync) + ". Reconnect to refresh.";
+    if (mode === "error") return "Could not reach the server. Pull down to retry.";
+    return "Loading";
+  }
   function renderAlert(){
-    var rows = EXP.map(function(r){ return {a:r[0],k:r[1],num:r[2],iso:r[3],n:dleft(r[3])}; }).sort(function(x,y){ return x.n-y.n; });
+    var el = $("hubalert");
+    if (!loaded){ el.innerHTML = '<div class="alert ok"><h2>Checking permits</h2><p>Loading the live list.</p></div>'; return; }
+    var rows = items.filter(function(it){ return it.expires && !inactive(it); }).map(function(it){ return {a:it.address,k:it.kind,num:it.number,iso:it.expires,n:dleft(it.expires)}; }).sort(function(x,y){ return x.n-y.n; });
     var hot = rows.filter(function(r){ return r.n <= WARN; });
-    var soon = rows.filter(function(r){ return r.n > WARN && r.n <= SOON; });
     var h;
     if (hot.length){
       var bad = hot.some(function(r){ return r.n <= 0; });
@@ -258,25 +377,178 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
         h += '<li>'+esc(r.a)+', '+esc(r.k)+' '+esc(r.num)+' <span>'+t+' ('+fdate(r.iso)+')</span></li>';
       });
       h += '</ul>';
-    } else {
+    } else if (rows.length){
       var nx = rows[0];
       h = '<div class="alert ok"><h2>All clear</h2><p>Nothing expires in the next '+WARN+' days. Next up: '+esc(nx.a)+', '+esc(nx.k)+', '+fdate(nx.iso)+'.</p>';
-    }
-    if (soon.length){
-      h += '<p class="snap" style="font-weight:700;opacity:1;margin-top:12px">Coming up in the next '+SOON+' days</p><ul>';
-      soon.forEach(function(r){
-        h += '<li>'+esc(r.a)+', '+esc(r.k)+' '+esc(r.num)+' <span>expires in '+pl(r.n,"day")+' ('+fdate(r.iso)+')</span></li>';
-      });
-      h += '</ul>';
-    }
-    var age = -dleft(SNAP_ISO);
-    if (age > STALE_DAYS){
-      h += '<p class="snap" style="font-weight:700;opacity:1">This list is '+pl(age,"day")+' old. Open Permits and Licenses to see the latest, and ask Claude to refresh this list.</p>';
     } else {
-      h += '<p class="snap">Based on the list as of '+SNAP+'. Anything added since shows in the tracker.</p>';
+      h = '<div class="alert ok"><h2>No expiration dates yet</h2><p>Add permits and licenses to start tracking.</p>';
     }
-    h += '</div>';
-    document.getElementById("hubalert").innerHTML = h;
+    var bold = (mode !== "live") ? "font-weight:700;opacity:1" : "";
+    h += '<p class="snap" style="'+bold+'">'+esc(statusLine())+'</p></div>';
+    el.innerHTML = h;
+  }
+
+  // ---------- server ----------
+  function saveCache(){ try{ localStorage.setItem("dh_cache", JSON.stringify({items:items,t:Date.now()})); }catch(e){} }
+  function renderAll(){ renderAlert(); renderPermits(); }
+  function refresh(){
+    return fetch(API, {cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("http"); return r.json(); }).then(function(j){
+      items = j.items || []; configured = !!j.configured; loaded = true; mode = "live"; lastSync = Date.now(); saveCache();
+      renderAll();
+      if (pass && configured && !unlocked) verifyStored();
+    }).catch(function(){
+      mode = loaded ? "cached" : "error"; renderAll();
+    });
+  }
+  function post(body){
+    return fetch(API, {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)}).then(function(r){
+      return r.json().then(function(j){ return {ok:r.ok, status:r.status, j:j}; });
+    });
+  }
+  function verifyStored(){
+    post({action:"verify", passphrase:pass}).then(function(r){
+      if (r.ok){ unlocked = true; } else if (r.status === 401){ pass = ""; unlocked = false; try{ localStorage.removeItem("dh_pass"); }catch(e){} }
+      renderPermits();
+    }).catch(function(){});
+  }
+
+  // ---------- permits view ----------
+  var FILTERS = [["all","All"],["soon","Needs attention"],["Rental License","Rental Licenses"],["Property Registration","Registrations"],["Permit","Permits"]];
+  function itemCard(it){
+    var s = state(it);
+    var acts = unlocked ? '<div class="acts"><button class="ghost small" data-act="edit" data-id="'+esc(it.id)+'">Edit</button><button class="ghost small danger" data-act="del" data-id="'+esc(it.id)+'">Delete</button></div>' : "";
+    var label = it.kind + (it.kind === "Permit" && it.ptype ? ", "+it.ptype : "");
+    var link = it.link && /^https:\/\//i.test(it.link) ? '<a class="dlink" href="'+esc(it.link)+'" target="_blank" rel="noopener noreferrer">Open document</a>' : "";
+    return '<article class="item '+s.cls+'"><div class="inn"><div class="kind">'+esc(label)+'</div>'+
+      '<div class="inum">'+esc(it.number || "No number yet")+'</div>'+(it.entity ? '<div class="meta">'+esc(it.entity)+'</div>' : '')+
+      '<div class="dates"><div><small>Issued</small><b>'+esc(fdate(it.issued))+'</b></div><div><small>Expires</small><b>'+esc(fdate(it.expires))+'</b></div></div>'+
+      '<span class="st '+s.cls+'">'+esc(s.text)+'</span><span class="stat">'+esc(it.status||"")+'</span>'+
+      (it.notes ? '<p class="notes">'+esc(it.notes)+'</p>' : '')+link+'</div>'+acts+'</article>';
+  }
+  function renderPermits(){
+    if (!$("v-permits")) return;
+    $("lockline").textContent = statusLine() + (unlocked ? " Editing is unlocked on this phone." : " Viewing only. Unlock editing to make changes.");
+    $("addBtn").style.display = unlocked ? "" : "none";
+    $("lockBtn").textContent = unlocked ? "Lock editing" : (configured ? "Unlock editing" : "Set up editing");
+    $("pchips").innerHTML = FILTERS.map(function(f){ return '<button class="chip2" data-f="'+esc(f[0])+'" aria-pressed="'+(filter===f[0])+'">'+esc(f[1])+'</button>'; }).join("");
+    var q = $("pq").value.trim().toLowerCase();
+    var list = sorted(items).filter(function(it){
+      if (filter === "soon" && !state(it).alert) return false;
+      if (filter !== "all" && filter !== "soon" && it.kind !== filter) return false;
+      if (!q) return true;
+      return [it.address,it.number,it.entity,it.kind,it.ptype,it.status,it.notes].join(" ").toLowerCase().indexOf(q) > -1;
+    });
+    var out = $("plist");
+    if (!loaded){ out.innerHTML = '<div class="empty2">Loading</div>'; return; }
+    if (!list.length){ out.innerHTML = '<div class="empty2"><b>'+(items.length?"Nothing matches":"Nothing added yet")+'</b></div>'; return; }
+    var groups = {}, order = [];
+    list.forEach(function(it){
+      var key = String(it.address||"No address").trim().toLowerCase();
+      if (!groups[key]){ groups[key] = {key:key, address:String(it.address||"No address").trim(), items:[]}; order.push(key); }
+      groups[key].items.push(it);
+    });
+    var gl = order.map(function(k){ return groups[k]; });
+    gl.forEach(function(g){
+      var sts = g.items.map(state);
+      g.alerts = sts.filter(function(x){ return x.alert; }).length;
+      g.bad = sts.some(function(x){ return x.alert && x.cls==="bad"; });
+      g.next = null; g.nextIso = "";
+      g.items.filter(function(it){ return !inactive(it) && dleft(it.expires)!==null; }).forEach(function(it){ var n=dleft(it.expires); if (g.next===null||n<g.next){ g.next=n; g.nextIso=it.expires; } });
+    });
+    gl.sort(function(a,b){ if(a.next===null&&b.next===null) return a.address.localeCompare(b.address); if(a.next===null) return 1; if(b.next===null) return -1; return a.next-b.next; });
+    var forceOpen = !!q || filter !== "all";
+    out.innerHTML = gl.map(function(g){
+      var open = (g.key in openMap) ? openMap[g.key] : (forceOpen || g.alerts > 0);
+      var cls = g.bad ? "bad" : g.alerts ? "warn" : (g.next===null ? "none" : "");
+      var counts = {}; g.items.forEach(function(it){ counts[it.kind]=(counts[it.kind]||0)+1; });
+      var parts = Object.keys(counts).map(function(k){ var n=counts[k], w=k==="Permit"?"permit":k==="Rental License"?"rental license":"registration"; return n+" "+w+(n===1?"":"s"); });
+      var pill = g.alerts ? '<span class="st '+(g.bad?"bad":"warn")+'">'+(g.alerts===1?"1 needs attention":g.alerts+" need attention")+'</span>' : g.next!==null ? '<span class="st">Next expires '+esc(fdate(g.nextIso))+'</span>' : '<span class="st">No expiration dates set</span>';
+      var add = unlocked ? '<div><button class="ghost small" data-act="addto" data-addr="'+esc(g.address)+'">Add to this property</button></div>' : "";
+      return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(g.key)+'" aria-expanded="'+open+'"><span><span class="paddr">'+esc(g.address)+'</span><span class="pmeta">'+esc(parts.join(", "))+'</span>'+pill+'</span><span class="chev" aria-hidden="true">&#9662;</span></button>'+
+        '<div class="pbody"'+(open?"":" hidden")+'>'+sorted(g.items).map(itemCard).join("")+add+'</div></section>';
+    }).join("");
+  }
+
+  // ---------- dialogs ----------
+  function kindUi(){ var k=$("f_kind").value; $("permitTypeRow").style.display = k==="Permit" ? "" : "none"; $("numLabel").textContent = k==="Rental License" ? "License number" : k==="Property Registration" ? "Registration number" : "Permit number"; }
+  function openItem(it, addr){
+    editingId = it ? it.id : null; $("itemErr").textContent = "";
+    $("dlgTitle").textContent = it ? "Edit item" : "Add item";
+    FIELDS.forEach(function(f){ $("f_"+f).value = it ? (it[f]||"") : ""; });
+    if (!it){ $("f_kind").value = "Permit"; $("f_status").value = "Applied"; }
+    if (!it && addr) $("f_address").value = addr;
+    kindUi(); $("dlg").showModal();
+  }
+  function openPass(){
+    $("pErr").textContent = ""; $("pp1").value = ""; $("pp2").value = "";
+    if (!configured){
+      $("pTitle").textContent = "Set up editing";
+      $("pHelp").textContent = "Create one shared passphrase for you and Brandon. Anyone can view the list, but only people with the passphrase can change it. Use at least 6 characters.";
+      $("pp2row").style.display = ""; $("pGo").textContent = "Create passphrase";
+    } else {
+      $("pTitle").textContent = "Unlock editing";
+      $("pHelp").textContent = "Enter the shared passphrase. This phone will remember it.";
+      $("pp2row").style.display = "none"; $("pGo").textContent = "Unlock";
+    }
+    $("pdlg").showModal();
+  }
+  function lock(){ pass = ""; unlocked = false; try{ localStorage.removeItem("dh_pass"); }catch(e){} renderPermits(); toast("Editing locked"); }
+  function applyItems(j){ if (j && Array.isArray(j.items)){ items = j.items; lastSync = Date.now(); mode = "live"; saveCache(); } renderAll(); }
+  function errText(r){
+    var e = r.j && r.j.error;
+    if (e === "bad_passphrase") return "That passphrase is not right.";
+    if (e === "locked") return "Too many tries. Wait " + Math.ceil((r.j.retryAfterSec||300)/60) + " minutes and try again.";
+    if (e === "weak_passphrase") return "Use at least 6 characters.";
+    if (e === "already_configured") return "A passphrase already exists. Use Unlock editing.";
+    if (e === "bad_item") return "Check the dates (use the date picker) and that the link starts with https.";
+    return "Something went wrong. Check your connection and try again.";
+  }
+  function bindPermits(){
+    $("f_kind").addEventListener("change", kindUi);
+    $("addBtn").onclick = function(){ openItem(null); };
+    $("cancelBtn").onclick = function(){ $("dlg").close(); };
+    $("lockBtn").onclick = function(){ if (unlocked) lock(); else openPass(); };
+    $("pCancel").onclick = function(){ $("pdlg").close(); };
+    $("pq").addEventListener("input", renderPermits);
+    $("pGo").onclick = function(){
+      var p = $("pp1").value;
+      if (!configured){
+        if (p.length < 6){ $("pErr").textContent = "Use at least 6 characters."; return; }
+        if (p !== $("pp2").value){ $("pErr").textContent = "The two passphrases do not match."; return; }
+        post({action:"setup", passphrase:p}).then(function(r){
+          if (!r.ok){ $("pErr").textContent = errText(r); if (r.j && r.j.error==="already_configured"){ configured = true; renderPermits(); } return; }
+          configured = true; pass = p; unlocked = true; try{ localStorage.setItem("dh_pass", p); }catch(e){}
+          $("pdlg").close(); applyItems(r.j); toast("Editing is set up");
+        }).catch(function(){ $("pErr").textContent = errText({}); });
+      } else {
+        post({action:"verify", passphrase:p}).then(function(r){
+          if (!r.ok){ $("pErr").textContent = errText(r); return; }
+          pass = p; unlocked = true; try{ localStorage.setItem("dh_pass", p); }catch(e){}
+          $("pdlg").close(); renderPermits(); toast("Editing unlocked");
+        }).catch(function(){ $("pErr").textContent = errText({}); });
+      }
+    };
+    $("saveBtn").onclick = function(){
+      var rec = {}; FIELDS.forEach(function(f){ rec[f] = $("f_"+f).value.trim(); });
+      if (!rec.address){ $("itemErr").textContent = "Add a property address."; return; }
+      rec.id = editingId || ("i" + Date.now() + Math.floor(Math.random()*1000));
+      post({action:"save", passphrase:pass, item:rec}).then(function(r){
+        if (!r.ok){ if (r.status===401){ unlocked=false; renderPermits(); } $("itemErr").textContent = errText(r); return; }
+        $("dlg").close(); applyItems(r.j); toast("Saved. The banner is updated.");
+      }).catch(function(){ $("itemErr").textContent = errText({}); });
+    };
+    document.addEventListener("click", function(e){
+      var c = e.target.closest("[data-f]"); if (c){ filter = c.dataset.f; renderPermits(); return; }
+      var t = e.target.closest("[data-toggle]"); if (t){ openMap[t.dataset.toggle] = t.getAttribute("aria-expanded") !== "true"; renderPermits(); return; }
+      var b = e.target.closest("[data-act]"); if (!b) return;
+      var id = b.dataset.id, it = items.find(function(x){ return x.id === id; });
+      if (b.dataset.act === "addto") openItem(null, b.dataset.addr);
+      if (b.dataset.act === "edit" && it) openItem(it);
+      if (b.dataset.act === "del" && it && confirm("Delete "+(it.kind||"this item")+" for "+(it.address||"this property")+"?"))
+        post({action:"delete", passphrase:pass, id:id}).then(function(r){ if (r.ok){ applyItems(r.j); toast("Deleted"); } else toast(errText(r)); });
+    });
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) refresh(); });
+    setInterval(function(){ if (!document.hidden) refresh(); }, 300000);
   }
 
   // ---------- Home: tools ----------
@@ -353,7 +625,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   }
 
   // ---------- Tabs and routing ----------
-  var VIEWS=["home","bins","pricing"];
+  var VIEWS=["home","bins","pricing","permits"];
   function show(v,skipHash){
     if(VIEWS.indexOf(v)<0) v="home";
     VIEWS.forEach(function(n){
@@ -374,7 +646,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   document.getElementById("p-fur").addEventListener("click",function(){furnished=true;renderPricing();});
   window.addEventListener("hashchange",function(){ show((location.hash||"#home").slice(1),true); });
 
-  renderTools(); renderAlert(); renderDays(); renderBins(); renderPricing();
+  renderTools(); renderAlert(); renderDays(); renderBins(); renderPricing(); bindPermits(); renderPermits(); refresh();
   show((location.hash||"#home").slice(1),true);
 })();
 </script>
