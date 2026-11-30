@@ -230,8 +230,9 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   }
 
   // ---------- Expiration alerts (snapshot list, counts down on its own) ----------
-  var SNAP = "Oct 31, 2026", WARN = 15, TRACKER = "https://claude.ai/artifact/AQQbtwaJ7JaCEr28YXumzC";
+  var SNAP = "Nov 30, 2026", SNAP_ISO = "2026-11-30", WARN = 15, SOON = 60, STALE_DAYS = 14, TRACKER = "https://claude.ai/artifact/AQQbtwaJ7JaCEr28YXumzC";
   var EXP = [
+    ["1927 Druid Hill Ave","Property Registration","R183386","2026-12-31"],
     ["1927 Druid Hill Ave","Rental License","183386","2028-02-17"],
     ["1421 McCulloh St","Permit","BRCM-26-019198","2027-03-18"],
     ["1423 McCulloh St","Permit","BRCM-26-019563","2027-03-28"],
@@ -246,7 +247,9 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   function pl(n,w){ return n+" "+w+(n===1?"":"s"); }
   function renderAlert(){
     var rows = EXP.map(function(r){ return {a:r[0],k:r[1],num:r[2],iso:r[3],n:dleft(r[3])}; }).sort(function(x,y){ return x.n-y.n; });
-    var hot = rows.filter(function(r){ return r.n <= WARN; }), h;
+    var hot = rows.filter(function(r){ return r.n <= WARN; });
+    var soon = rows.filter(function(r){ return r.n > WARN && r.n <= SOON; });
+    var h;
     if (hot.length){
       var bad = hot.some(function(r){ return r.n <= 0; });
       h = '<div class="alert '+(bad?"bad":"warn")+'"><h2>'+(hot.length===1?"1 item needs attention":hot.length+" items need attention")+'</h2><ul>';
@@ -259,7 +262,20 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
       var nx = rows[0];
       h = '<div class="alert ok"><h2>All clear</h2><p>Nothing expires in the next '+WARN+' days. Next up: '+esc(nx.a)+', '+esc(nx.k)+', '+fdate(nx.iso)+'.</p>';
     }
-    h += '<p class="snap">Based on the list as of '+SNAP+'. Anything added since shows in the tracker.</p></div>';
+    if (soon.length){
+      h += '<p class="snap" style="font-weight:700;opacity:1;margin-top:12px">Coming up in the next '+SOON+' days</p><ul>';
+      soon.forEach(function(r){
+        h += '<li>'+esc(r.a)+', '+esc(r.k)+' '+esc(r.num)+' <span>expires in '+pl(r.n,"day")+' ('+fdate(r.iso)+')</span></li>';
+      });
+      h += '</ul>';
+    }
+    var age = -dleft(SNAP_ISO);
+    if (age > STALE_DAYS){
+      h += '<p class="snap" style="font-weight:700;opacity:1">This list is '+pl(age,"day")+' old. Open Permits and Licenses to see the latest, and ask Claude to refresh this list.</p>';
+    } else {
+      h += '<p class="snap">Based on the list as of '+SNAP+'. Anything added since shows in the tracker.</p>';
+    }
+    h += '</div>';
     document.getElementById("hubalert").innerHTML = h;
   }
 
