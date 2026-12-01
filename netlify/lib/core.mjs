@@ -1,5 +1,6 @@
 import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import { MIGRATIONS, applyMigration } from "./migrations.mjs";
 const scryptAsync = promisify(scrypt);
 
 const KINDS = ["Rental License", "Property Registration", "Permit"];
@@ -56,12 +57,27 @@ async function checkPass(pass, auth) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// Loads the list, seeds it if empty, and applies any one time updates that have not run yet.
+async function loadItems(store) {
+  let items = await store.get("items");
+  let changed = false;
+  if (!Array.isArray(items)) { items = SEED.map((x) => ({ ...x })); changed = true; }
+  const done = (await store.get("migrations")) || [];
+  for (const m of MIGRATIONS) {
+    if (done.includes(m.key)) continue;
+    applyMigration(items, m);
+    done.push(m.key);
+    changed = true;
+  }
+  if (changed) { await store.set("items", items); await store.set("migrations", done); }
+  return items;
+}
+
 // store: { get(key) -> value|null, set(key, value) }
 export async function handle(req, store, now = Date.now()) {
   const method = req.method.toUpperCase();
   if (method === "GET") {
-    let items = await store.get("items");
-    if (!Array.isArray(items)) { items = SEED; await store.set("items", items); }
+    const items = await loadItems(store);
     const auth = await store.get("auth");
     return json({ items, configured: !!auth, serverTime: now });
   }
@@ -78,8 +94,7 @@ export async function handle(req, store, now = Date.now()) {
     const p = String(body.passphrase || "");
     if (p.length < 6 || p.length > 200) return json({ error: "weak_passphrase" }, 400);
     await store.set("auth", await hashPass(p));
-    let items = await store.get("items");
-    if (!Array.isArray(items)) { items = SEED; await store.set("items", items); }
+    const items = await loadItems(store);
     return json({ ok: true, items });
   }
 
@@ -95,8 +110,7 @@ export async function handle(req, store, now = Date.now()) {
 
   if (action === "verify") return json({ ok: true });
 
-  let items = await store.get("items");
-  if (!Array.isArray(items)) items = SEED;
+  let items = await loadItems(store);
 
   if (action === "save") {
     const it = cleanItem(body.item);
