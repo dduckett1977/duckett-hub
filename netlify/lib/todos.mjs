@@ -45,7 +45,8 @@ export async function handleTodos(req, store, now = Date.now()) {
   const method = req.method.toUpperCase();
   if (method === "GET") {
     const todos = (await store.get("todos")) || [];
-    return json({ todos: Array.isArray(todos) ? todos : [], configured: !!(await store.get("auth")), serverTime: now });
+    const cats = (await store.get("todoCats")) || [];
+    return json({ todos: Array.isArray(todos) ? todos : [], cats: Array.isArray(cats) ? cats : [], configured: !!(await store.get("auth")), serverTime: now });
   }
   if (method !== "POST") return json({ error: "method" }, 405);
   const text = await req.text();
@@ -68,7 +69,9 @@ export async function handleTodos(req, store, now = Date.now()) {
   // Give every task a permanent number (oldest first), so you can say "do #12".
   let maxNum = todos.reduce((m, t) => Math.max(m, t.num || 0), 0);
   todos.filter((t) => !t.num).sort((a, b) => (a.created || 0) - (b.created || 0)).forEach((t) => { t.num = ++maxNum; });
-  const save = async () => { await store.set("todos", todos); return json({ ok: true, todos }); };
+  let cats = (await store.get("todoCats")) || [];
+  if (!Array.isArray(cats)) cats = [];
+  const save = async () => { await store.set("todos", todos); await store.set("todoCats", cats); return json({ ok: true, todos, cats }); };
 
   if (action === "verify") return json({ ok: true });
   if (action === "save") {
@@ -88,6 +91,18 @@ export async function handleTodos(req, store, now = Date.now()) {
   if (action === "delete") {
     if (!ID.test(String(body.id || ""))) return json({ error: "bad_id" }, 400);
     todos = todos.filter((x) => x.id !== body.id);
+    return save();
+  }
+  if (action === "add_cat") {
+    const name = String(body.name || "").trim();
+    if (!name || name.length > 120) return json({ error: "bad_item" }, 400);
+    if (!cats.some((c) => c.toLowerCase() === name.toLowerCase())) { if (cats.length >= 200) return json({ error: "full" }, 400); cats.push(name); }
+    return save();
+  }
+  if (action === "del_cat") {
+    const name = String(body.name || "");
+    if (todos.some((t) => t.property.toLowerCase() === name.toLowerCase())) return json({ error: "not_empty" }, 400);
+    cats = cats.filter((c) => c.toLowerCase() !== name.toLowerCase());
     return save();
   }
   if (action === "clear_done") {

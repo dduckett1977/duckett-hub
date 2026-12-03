@@ -73,7 +73,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   <div class="sum" id="sum"></div>
   <div class="who" id="who"></div>
   <p class="lock" id="lockline"></p>
-  <div class="row2"><button class="pbtn" id="addBtn">Add task</button><button class="ghost" id="lockBtn">Unlock editing</button></div>
+  <div class="row2"><button class="pbtn" id="addBtn">Add task</button><button class="ghost" id="catBtn">Add property or category</button><button class="ghost" id="lockBtn">Unlock editing</button></div>
   <div class="chips" id="chips"></div>
   <div id="list"></div>
 </main>
@@ -91,6 +91,13 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   <div class="err" id="itemErr" role="alert"></div>
   <div class="dfoot"><button class="ghost danger" id="delBtn" style="margin-right:auto">Delete</button><button class="ghost" id="cancelBtn">Cancel</button><button class="pbtn" id="saveBtn">Save</button></div>
 </div></dialog>
+<dialog id="cdlg"><div class="dlg">
+  <h3>Add property or category</h3>
+  <p style="margin:0;color:var(--muted)">Type the address or the name, like "1305 Druid Hill Ave" or "Vendors". It gets its own drawer, and you can add tasks to it right away.</p>
+  <div class="f"><label for="c_name">Name</label><input id="c_name" maxlength="120" autocomplete="off"></div>
+  <div class="err" id="cErr" role="alert"></div>
+  <div class="dfoot"><button class="ghost" id="cCancel">Cancel</button><button class="pbtn" id="cSave">Add</button></div>
+</div></dialog>
 <dialog id="pdlg"><div class="dlg">
   <h3>Unlock editing</h3>
   <p id="pHelp" style="margin:0;color:var(--muted)">Enter the shared hub passphrase. This phone will remember it, and it is the same one you use on Permits and Licenses.</p>
@@ -105,9 +112,9 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   var GENERAL = "General", MAINT = "Maintenance", PEOPLE = ["Danielle","Brandon","Both","Carlos","Albert","Pedro","Ritchie"];
   var PROPS = ["1905 McCulloh St","1713 Druid Hill Ave","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","2120 Bolton St","1937 Druid Hill Ave","1927 Druid Hill Ave","1923 Druid Hill Ave","731 Newington Ave"];
   var API = "/api/todos";
-  var todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
+  var cats0 = [], todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
   var pendingClear = null, drafts = {}, me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
-  try { me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
+  try { cats0 = JSON.parse(localStorage.getItem("dh_cats")||"[]")||[]; me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){ t.classList.remove("on"); },2400); }
@@ -135,6 +142,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   function cats(){
     var set = {}; var out = [GENERAL, MAINT];
     PROPS.forEach(function(p){ set[p.toLowerCase()]=1; out.push(p); });
+    cats0.forEach(function(c){ var k=c.toLowerCase(); if(k!==GENERAL.toLowerCase() && k!==MAINT.toLowerCase() && !set[k]){ set[k]=1; out.push(c); } });
     todos.forEach(function(t){ var k=t.property.toLowerCase(); if(k!==GENERAL.toLowerCase() && k!==MAINT.toLowerCase() && !set[k]){ set[k]=1; out.push(t.property); } });
     return out;
   }
@@ -160,7 +168,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     $("sum").innerHTML = '<div><b>'+open.length+'</b><span>Open</span></div><div class="'+(over?'hot':'')+'"><b>'+over+'</b><span>Overdue</span></div><div><b>'+wk+'</b><span>Due in 7 days</span></div>';
     $("lockline").textContent = statusLine()+(unlocked?" Editing is unlocked on this phone.":" Viewing only. Unlock editing to add or check off tasks.");
     $("who").innerHTML = '<span>I am</span>'+["Danielle","Brandon"].map(function(n){return '<button class="chip" data-me="'+n+'" aria-pressed="'+(me===n)+'">'+n+'</button>';}).join("");
-    $("addBtn").style.display = unlocked?"":"none";
+    $("addBtn").style.display = unlocked?"":"none"; $("catBtn").style.display = unlocked?"":"none";
     $("lockBtn").textContent = unlocked?"Lock editing":"Unlock editing";
     var F=[["open","Open"],["overdue","Overdue"],["done","Done"]];
     $("chips").innerHTML = F.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+'<select id="wsel" aria-label="Filter by person responsible"><option value="all">Everyone</option>'+peopleList().filter(function(n){return n!=="Both";}).map(function(n){return '<option'+(who===n?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</select>';
@@ -189,12 +197,14 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
       var body = g.shown.length ? g.shown.map(taskHtml).join("") : '<div class="none">Nothing here.</div>';
       var dr = drafts[g.name] || {text:"",due:"",who:""};
       var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" autocomplete="off" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'" value="'+esc(dr.text)+'"><input type="date" aria-label="Due date" value="'+esc(dr.due)+'"><select class="qwho" aria-label="Responsible">'+whoOpts(dr.who)+'</select><button class="pbtn" data-act="quick">Add</button></div>' : "";
+      var isCustom = cats0.some(function(c){return c.toLowerCase()===key;}) && !g.all.length;
+      var rmv = unlocked && isCustom ? '<div class="cl"><button class="ghost small danger" data-act="delcat" data-p="'+esc(g.name)+'">Remove this empty drawer</button></div>' : "";
       var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
-      return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+'</div></section>';
+      return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+rmv+'</div></section>';
     }).join("") || '<div class="none">Nothing matches.</div>';
   }
   function saveCache(){ try{ localStorage.setItem("dh_todos", JSON.stringify({todos:todos,t:Date.now()})); }catch(e){} }
-  function apply(j){ if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
+  function apply(j){ if(j && Array.isArray(j.cats)){ cats0=j.cats; try{localStorage.setItem("dh_cats",JSON.stringify(cats0));}catch(e){} } if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
   function post(b){ return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});}); }
   var lastWrite = 0;
   function refresh(){
@@ -235,6 +245,17 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   $("delBtn").onclick=function(){ if(!editingId||!confirm("Delete this task?")) return; send({action:"delete",id:editingId},"Deleted").then(function(r){ if(r&&r.ok) $("dlg").close(); }); };
   $("cancelBtn").onclick=function(){ $("dlg").close(); };
   $("addBtn").onclick=function(){ openItem(null); };
+  $("catBtn").onclick=function(){ need(function(){ $("cErr").textContent=""; $("c_name").value=""; $("cdlg").showModal(); }); };
+  $("cCancel").onclick=function(){ $("cdlg").close(); };
+  $("cSave").onclick=function(){
+    var name=$("c_name").value.trim().replace(/\s+/g," ");
+    if(!name){ $("cErr").textContent="Type a name."; return; }
+    var exists = cats().some(function(c){return c.toLowerCase()===name.toLowerCase();});
+    var shown = (cats().filter(function(c){return c.toLowerCase()===name.toLowerCase();})[0]) || name;
+    var go=function(){ openMap[shown.toLowerCase()]=true; $("cdlg").close(); render(); setTimeout(function(){ var el=document.querySelector('.prop .phead[data-toggle="'+shown.toLowerCase().replace(/"/g,"")+'"]'); if(el&&el.scrollIntoView) el.scrollIntoView({block:"start"}); },50); };
+    if(exists){ toast("That one already exists. Opened it."); go(); return; }
+    send({action:"add_cat",name:name},"Added "+name).then(function(r){ if(r&&r.ok) go(); else if(r) $("cErr").textContent=errText(r); });
+  };
   $("lockBtn").onclick=function(){ if(unlocked){ pass=""; unlocked=false; try{localStorage.removeItem("dh_pass");}catch(e){} render(); toast("Editing locked"); } else need(function(){}); };
   $("pCancel").onclick=function(){ pending=null; $("pdlg").close(); };
   $("pGo").onclick=function(){
@@ -257,6 +278,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), qw=box.querySelector(".qwho"), p=box.dataset.p;
       if(!inp.value.trim()){ inp.focus(); return; }
       pendingClear=p; send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }
+    if(a==="delcat"&&confirm("Remove the empty drawer "+b.dataset.p+"?")) send({action:"del_cat",name:b.dataset.p},"Removed");
     if(a==="clear"&&confirm("Remove all finished tasks for "+b.dataset.p+"?")) send({action:"clear_done",property:b.dataset.p},"Cleared");
   });
   function keepDraft(el){ var box=el.closest&&el.closest(".quick"); if(!box) return; drafts[box.dataset.p]={text:box.querySelector("input[type=text]").value,due:box.querySelector("input[type=date]").value,who:box.querySelector(".qwho").value==="__other"?"":box.querySelector(".qwho").value}; }
