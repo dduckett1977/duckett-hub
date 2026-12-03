@@ -46,6 +46,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 .tag{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:12px;background:var(--pale)}
 .tag.bad{background:#F5B83D;color:#4A3000}.tag.new{background:var(--mid);color:#fff}
 .task.late{background:var(--amber);border-color:#E0B13A;border-left:6px solid #E0A21B}
+.errbar{background:#FDE7E3;color:#9A2A16;border:1.5px solid #E8A99C;border-radius:12px;padding:12px 14px;font-weight:700;margin-bottom:12px}.errbar[hidden]{display:none}
 .who{display:flex;gap:8px;margin:0 0 10px;align-items:center;font-size:14px;color:var(--muted);font-weight:700}
 .num{color:var(--mid);font-weight:800}.tag.resp{background:var(--pale);border:1px solid var(--line)}
 .by{font-size:12px;color:var(--muted)}.tag.warn{background:var(--amber);color:var(--amberink)}
@@ -68,6 +69,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
 <body>
 <header><div class="bar"><a class="mark" href="/" aria-label="Back to Duckett Ops Hub">D</a><div><h1>To Do by Property</h1><small>Danielle and Brandon, shared live. <a href="/" style="color:#fff">Back to Hub</a></small></div></div></header>
 <main>
+  <div class="errbar" id="errbar" role="alert" hidden></div>
   <div class="sum" id="sum"></div>
   <div class="who" id="who"></div>
   <p class="lock" id="lockline"></p>
@@ -104,7 +106,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   var PROPS = ["1905 McCulloh St","1713 Druid Hill Ave","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","2120 Bolton St","1937 Druid Hill Ave","1927 Druid Hill Ave","1923 Druid Hill Ave","731 Newington Ave"];
   var API = "/api/todos";
   var todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
-  var me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
+  var pendingClear = null, drafts = {}, me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
   try { me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
@@ -185,7 +187,8 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
       var cls = g.over?"bad":(g.open?"":"empty");
       var meta = g.open ? pl(g.open,"open task")+(g.over?", "+g.over+" overdue":"")+(g.done?", "+g.done+" done":"") : (g.done? "All done, "+g.done+" finished" : "No tasks yet");
       var body = g.shown.length ? g.shown.map(taskHtml).join("") : '<div class="none">Nothing here.</div>';
-      var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" autocomplete="off" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'"><input type="date" aria-label="Due date"><select class="qwho" aria-label="Responsible">'+whoOpts("")+'</select><button class="pbtn" data-act="quick">Add</button></div>' : "";
+      var dr = drafts[g.name] || {text:"",due:"",who:""};
+      var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" autocomplete="off" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'" value="'+esc(dr.text)+'"><input type="date" aria-label="Due date" value="'+esc(dr.due)+'"><select class="qwho" aria-label="Responsible">'+whoOpts(dr.who)+'</select><button class="pbtn" data-act="quick">Add</button></div>' : "";
       var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
       return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+'</div></section>';
     }).join("") || '<div class="none">Nothing matches.</div>';
@@ -193,20 +196,26 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   function saveCache(){ try{ localStorage.setItem("dh_todos", JSON.stringify({todos:todos,t:Date.now()})); }catch(e){} }
   function apply(j){ if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
   function post(b){ return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});}); }
+  var lastWrite = 0;
   function refresh(){
+    var started = Date.now();
     return fetch(API,{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
-      configured=!!j.configured; apply(j);
+      configured=!!j.configured; if(lastWrite>=started) return; apply(j);
       if (pass && configured && !unlocked) post({action:"verify",passphrase:pass}).then(function(r){ if(r.ok) unlocked=true; else if(r.status===401){ pass=""; try{localStorage.removeItem("dh_pass");}catch(e){} } render(); }).catch(function(){});
     }).catch(function(){ mode = loaded?"cached":"error"; render(); });
   }
   function errText(r){ var e=r.j&&r.j.error; if(e==="bad_passphrase") return "That passphrase is not right."; if(e==="locked") return "Too many tries. Wait "+Math.ceil((r.j.retryAfterSec||300)/60)+" minutes."; if(e==="not_configured") return "Set up the shared passphrase first from Permits and Licenses in the hub."; if(e==="bad_item") return "Add a task and a property, and use the date picker for the date."; return "Something went wrong. Check your connection and try again."; }
+  function showErr(m){ var e=$("errbar"); e.textContent=m; e.hidden=!m; if(m) window.scrollTo(0,0); }
   function need(fn){ if(unlocked) return fn(); pending=fn; $("pErr").textContent=""; $("pp1").value=""; $("pdlg").showModal(); }
   function send(body, okMsg){
     body.passphrase = pass; body.by = me; if(body.item) body.item.by = me;
+    lastWrite = Date.now();
     return post(body).then(function(r){
-      if(!r.ok){ if(r.status===401){ unlocked=false; render(); } if(r.j && r.j.todos) apply(r.j); toast(errText(r)); return r; }
+      lastWrite = Date.now();
+      if(!r.ok){ pendingClear=null; if(r.status===401){ unlocked=false; render(); } if(r.j && r.j.todos) apply(r.j); showErr("NOT SAVED. "+errText(r)+(r.status===401?" Tap Unlock editing and enter the passphrase.":"")); return r; }
+      showErr(""); if(pendingClear){ delete drafts[pendingClear]; pendingClear=null; } if(body.action==="save" && (filter!=="open"||who!=="all")){ filter="open"; who="all"; }
       apply(r.j); if(okMsg) toast(okMsg); return r;
-    }).catch(function(){ toast(errText({})); });
+    }).catch(function(){ lastWrite = Date.now(); showErr("NOT SAVED. "+errText({})); });
   }
   function newId(){ return "t"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36); }
   function openItem(t, prop){
@@ -247,10 +256,12 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     if(a==="edit"&&t) need(function(){ openItem(t); });
     if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), qw=box.querySelector(".qwho"), p=box.dataset.p;
       if(!inp.value.trim()){ inp.focus(); return; }
-      send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }
+      pendingClear=p; send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }
     if(a==="clear"&&confirm("Remove all finished tasks for "+b.dataset.p+"?")) send({action:"clear_done",property:b.dataset.p},"Cleared");
   });
-  document.addEventListener("change",function(e){
+  function keepDraft(el){ var box=el.closest&&el.closest(".quick"); if(!box) return; drafts[box.dataset.p]={text:box.querySelector("input[type=text]").value,due:box.querySelector("input[type=date]").value,who:box.querySelector(".qwho").value==="__other"?"":box.querySelector(".qwho").value}; }
+  document.addEventListener("input",function(e){ keepDraft(e.target); });
+  document.addEventListener("change",function(e){ keepDraft(e.target);
     if(e.target.id==="wsel"){ who=e.target.value; render(); return; }
     if(e.target.id==="f_who"){ $("f_who_other").style.display = e.target.value==="__other" ? "" : "none"; return; }
     if(e.target.classList.contains("qwho") && e.target.value==="__other"){ var v=(prompt("Who is responsible?")||"").trim(); var sel=e.target; if(v){ var o=document.createElement("option"); o.textContent=v; o.value=v; sel.insertBefore(o, sel.lastChild); sel.value=v; } else sel.value=""; }
