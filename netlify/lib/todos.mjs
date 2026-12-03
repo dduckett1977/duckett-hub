@@ -4,7 +4,6 @@ const scryptAsync = promisify(scrypt);
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const WHO = ["", "Danielle", "Brandon", "Both"];
 const MAX_BODY = 100000, MAX_ITEMS = 3000, MAX_FAILS = 5, LOCK_MS = 5 * 60 * 1000;
 
 function json(data, status = 200) {
@@ -23,12 +22,12 @@ export function cleanTodo(raw, prev) {
   if (!property || property.length > 120) return null;
   if (!text || text.length > 300) return null;
   if (due && !DATE.test(due)) return null;
-  if (!WHO.includes(who)) return null;
+  if (who.length > 40) return null;
   if (notes.length > 1500) return null;
   const by = String(raw.by == null ? "" : raw.by).trim();
   if (by && !["Danielle", "Brandon"].includes(by)) return null;
   const done = prev ? !!prev.done : false;
-  return { id, property, text, due, who, notes, done, doneAt: prev ? prev.doneAt || 0 : 0, created: prev ? prev.created : Date.now(), by, upd: Date.now() };
+  return { id, property, text, due, who, notes, done, doneAt: prev ? prev.doneAt || 0 : 0, created: prev ? prev.created : Date.now(), by, upd: Date.now(), num: prev ? prev.num || 0 : 0 };
 }
 
 async function hashPass(pass, saltHex) {
@@ -66,6 +65,9 @@ export async function handleTodos(req, store, now = Date.now()) {
   let todos = (await store.get("todos")) || [];
   if (!Array.isArray(todos)) todos = [];
   const action = body.action;
+  // Give every task a permanent number (oldest first), so you can say "do #12".
+  let maxNum = todos.reduce((m, t) => Math.max(m, t.num || 0), 0);
+  todos.filter((t) => !t.num).sort((a, b) => (a.created || 0) - (b.created || 0)).forEach((t) => { t.num = ++maxNum; });
   const save = async () => { await store.set("todos", todos); return json({ ok: true, todos }); };
 
   if (action === "verify") return json({ ok: true });
@@ -73,7 +75,7 @@ export async function handleTodos(req, store, now = Date.now()) {
     const i = todos.findIndex((x) => x.id === (body.item && body.item.id));
     const it = cleanTodo(body.item, i > -1 ? todos[i] : null);
     if (!it) return json({ error: "bad_item" }, 400);
-    if (i > -1) todos[i] = it; else { if (todos.length >= MAX_ITEMS) return json({ error: "full" }, 400); todos.push(it); }
+    if (i > -1) todos[i] = it; else { if (todos.length >= MAX_ITEMS) return json({ error: "full" }, 400); it.num = maxNum + 1; todos.push(it); }
     return save();
   }
   if (action === "toggle") {

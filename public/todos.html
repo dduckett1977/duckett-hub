@@ -47,10 +47,11 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 .tag.bad{background:#F5B83D;color:#4A3000}.tag.new{background:var(--mid);color:#fff}
 .task.late{background:var(--amber);border-color:#E0B13A;border-left:6px solid #E0A21B}
 .who{display:flex;gap:8px;margin:0 0 10px;align-items:center;font-size:14px;color:var(--muted);font-weight:700}
+.num{color:var(--mid);font-weight:800}.tag.resp{background:var(--pale);border:1px solid var(--line)}
 .by{font-size:12.5px;color:var(--muted)}.tag.warn{background:var(--amber);color:var(--amberink)}
 .nt{margin:6px 0 0;font-size:14px;color:var(--muted);white-space:pre-wrap}
 .edit{background:none;border:0;color:var(--muted);font-weight:700;font-size:13.5px;padding:6px 4px;text-decoration:underline}
-.quick{display:grid;grid-template-columns:1fr 150px auto;gap:8px;margin-top:6px}
+.quick{display:grid;grid-template-columns:1fr 140px 140px auto;gap:8px;margin-top:6px}
 .cl{margin-top:8px}
 .none{text-align:center;color:var(--muted);padding:10px}
 dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
@@ -61,7 +62,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
 .dfoot{display:flex;justify-content:flex-end;gap:10px}
 .err{color:var(--badink);font-weight:700;font-size:14px;min-height:1em}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}.toast.on{opacity:1}
-@media (max-width:560px){.g2{grid-template-columns:1fr}.quick{grid-template-columns:1fr 1fr}.quick input:first-child{grid-column:1/3}}
+@media (max-width:560px){.g2{grid-template-columns:1fr}.quick{grid-template-columns:1fr 1fr}.quick input:first-child{grid-column:1/3}.quick .pbtn{grid-column:1/3}}
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   <div class="f"><label for="f_text">Task</label><input id="f_text" maxlength="300"></div>
   <div class="g2">
     <div class="f"><label for="f_due">Due date</label><input type="date" id="f_due"></div>
-    <div class="f"><label for="f_who">Who</label><select id="f_who"><option value="">Anyone</option><option>Danielle</option><option>Brandon</option><option>Both</option></select></div>
+    <div class="f"><label for="f_who">Responsible</label><input id="f_who" list="wlist" maxlength="40" placeholder="Who is doing it"><datalist id="wlist"></datalist></div>
   </div>
   <div class="f"><label for="f_notes">Notes (optional)</label><textarea id="f_notes" rows="3"></textarea></div>
   <div class="err" id="itemErr" role="alert"></div>
@@ -99,7 +100,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
 
 <script>
 (function(){
-  var GENERAL = "General";
+  var GENERAL = "General", MAINT = "Maintenance", PEOPLE = ["Danielle","Brandon","Both","Carlos","Albert","Pedro","Ritchie"];
   var PROPS = ["1905 McCulloh St","1713 Druid Hill Ave","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","2120 Bolton St","1937 Druid Hill Ave","1927 Druid Hill Ave","1923 Druid Hill Ave","731 Newington Ave"];
   var API = "/api/todos";
   var todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
@@ -128,20 +129,21 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     if (mode==="error") return "Could not reach the server.";
     return "Loading";
   }
+  function peopleList(){ var out=PEOPLE.slice(); todos.forEach(function(t){ if(t.who && out.map(function(x){return x.toLowerCase();}).indexOf(t.who.toLowerCase())<0) out.push(t.who); }); return out; }
   function cats(){
-    var set = {}; var out = [GENERAL];
+    var set = {}; var out = [GENERAL, MAINT];
     PROPS.forEach(function(p){ set[p.toLowerCase()]=1; out.push(p); });
-    todos.forEach(function(t){ var k=t.property.toLowerCase(); if(k!==GENERAL.toLowerCase() && !set[k]){ set[k]=1; out.push(t.property); } });
+    todos.forEach(function(t){ var k=t.property.toLowerCase(); if(k!==GENERAL.toLowerCase() && k!==MAINT.toLowerCase() && !set[k]){ set[k]=1; out.push(t.property); } });
     return out;
   }
   function matches(t){
-    if (who!=="all" && t.who!==who && t.who!=="Both") return false;
+    if (who!=="all" && t.who.toLowerCase()!==who.toLowerCase() && !(t.who==="Both" && (who==="Danielle"||who==="Brandon"))) return false;
     if (filter==="open" && t.done) return false;
     if (filter==="overdue" && (t.done || !(dleft(t.due)<0 && t.due))) return false;
     if (filter==="week"){ var n=dleft(t.due); if (t.done || n===null || n>7) return false; }
     if (filter==="done" && !t.done) return false;
     var q=$("q").value.trim().toLowerCase();
-    if (q && [t.text,t.property,t.notes,t.who].join(" ").toLowerCase().indexOf(q)<0) return false;
+    if (q && [t.num?"#"+t.num:"",t.text,t.property,t.notes,t.who].join(" ").toLowerCase().indexOf(q)<0) return false;
     return true;
   }
   function taskHtml(t){
@@ -149,7 +151,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     var fresh = t.by && t.by!==me && (t.upd||0)>seen;
     var byl = t.by && t.upd ? '<span class="by">'+(t.done?'Checked off':'Updated')+' by '+esc(t.by)+', '+new Date(t.upd).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</span>' : '';
     return '<div class="task'+(t.done?' done':'')+(late?' late':'')+'"><button class="cb" data-act="toggle" data-id="'+esc(t.id)+'" aria-label="'+(t.done?'Mark not done':'Mark done')+': '+esc(t.text)+'" aria-pressed="'+t.done+'">'+(t.done?'&#10003;':'')+'</button>'+
-      '<div class="tx"><div class="tt">'+esc(t.text)+'</div><div class="tm">'+(fresh?'<span class="tag new">New from '+esc(t.by)+'</span>':'')+dueTag(t)+(t.who?'<span class="tag">'+esc(t.who)+'</span>':'')+'<button class="edit" data-act="edit" data-id="'+esc(t.id)+'">Edit</button></div>'+byl+(t.notes?'<p class="nt">'+esc(t.notes)+'</p>':'')+'</div></div>';
+      '<div class="tx"><div class="tt">'+(t.num?'<span class="num">#'+t.num+'</span> ':'')+esc(t.text)+'</div><div class="tm">'+(fresh?'<span class="tag new">New from '+esc(t.by)+'</span>':'')+dueTag(t)+'<span class="tag resp">'+(t.who?'Responsible: '+esc(t.who):'Unassigned')+'</span>'+'<button class="edit" data-act="edit" data-id="'+esc(t.id)+'">Edit</button></div>'+byl+(t.notes?'<p class="nt">'+esc(t.notes)+'</p>':'')+'</div></div>';
   }
   function render(){
     var open = todos.filter(function(t){return !t.done;});
@@ -160,7 +162,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     $("who").innerHTML = '<span>I am</span>'+["Danielle","Brandon"].map(function(n){return '<button class="chip" data-me="'+n+'" aria-pressed="'+(me===n)+'">'+n+'</button>';}).join("");
     $("addBtn").style.display = unlocked?"":"none";
     $("lockBtn").textContent = unlocked?"Lock editing":"Unlock editing";
-    var F=[["open","Open"],["overdue","Overdue"],["week","Due this week"],["done","Done"],["all","Everything"]], W=[["all","Everyone"],["Danielle","Danielle"],["Brandon","Brandon"]];
+    var F=[["open","Open"],["overdue","Overdue"],["week","Due this week"],["done","Done"],["all","Everything"]], W=[["all","Everyone"]].concat(peopleList().filter(function(n){return n!=="Both";}).map(function(n){return [n,n];}));
     $("chips").innerHTML = F.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+W.map(function(w){return '<button class="chip" data-w="'+w[0]+'" aria-pressed="'+(who===w[0])+'">'+w[1]+'</button>';}).join("");
     var q=$("q").value.trim(), narrow = (filter!=="open" && filter!=="all") || who!=="all" || !!q;
     var groups = cats().map(function(c){
@@ -172,6 +174,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     });
     groups.sort(function(a,b){
       if(a.name===GENERAL) return -1; if(b.name===GENERAL) return 1;
+      if(a.name===MAINT) return -1; if(b.name===MAINT) return 1;
       if((a.over>0)!==(b.over>0)) return a.over>0?-1:1;
       if((a.open>0)!==(b.open>0)) return a.open>0?-1:1;
       if(a.next!==null && b.next!==null && a.next!==b.next) return a.next-b.next;
@@ -180,11 +183,11 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     });
     if (!loaded){ $("list").innerHTML='<div class="none">Loading</div>'; return; }
     $("list").innerHTML = groups.filter(function(g){ return !narrow || g.shown.length; }).map(function(g){
-      var key=g.name.toLowerCase(), isOpen = (key in openMap) ? openMap[key] : (narrow || g.over>0 || g.name===GENERAL);
+      var key=g.name.toLowerCase(), isOpen = (key in openMap) ? openMap[key] : (narrow || g.over>0 || g.name===GENERAL || g.name===MAINT);
       var cls = g.over?"bad":(g.next!==null && g.next<=7?"warn":(g.open?"":"empty"));
       var meta = g.open ? pl(g.open,"open task")+(g.over?", "+g.over+" overdue":"")+(g.done?", "+g.done+" done":"") : (g.done? "All done, "+g.done+" finished" : "No tasks yet");
       var body = g.shown.length ? g.shown.map(taskHtml).join("") : '<div class="none">Nothing here.</div>';
-      var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'"><input type="date" aria-label="Due date"><button class="pbtn" data-act="quick">Add</button></div>' : "";
+      var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'"><input type="date" aria-label="Due date"><input type="text" class="qwho" list="wlist" maxlength="40" placeholder="Responsible" aria-label="Responsible"><button class="pbtn" data-act="quick">Add</button></div>' : "";
       var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
       return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+'</div></section>';
     }).join("") || '<div class="none">Nothing matches.</div>';
@@ -213,11 +216,12 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     $("dlgTitle").textContent = t?"Edit task":"Add task";
     $("f_property").value = t?t.property:(prop||GENERAL); $("f_text").value=t?t.text:""; $("f_due").value=t?t.due:""; $("f_who").value=t?t.who:""; $("f_notes").value=t?t.notes:"";
     $("delBtn").style.display = t?"":"none";
+    $("wlist").innerHTML = peopleList().map(function(c){return '<option value="'+esc(c)+'">';}).join("");
     $("plist").innerHTML = cats().map(function(c){return '<option value="'+esc(c)+'">';}).join("");
     $("dlg").showModal();
   }
   $("saveBtn").onclick=function(){
-    var rec={id:editingId||newId(),property:$("f_property").value.trim(),text:$("f_text").value.trim(),due:$("f_due").value,who:$("f_who").value,notes:$("f_notes").value.trim()};
+    var rec={id:editingId||newId(),property:$("f_property").value.trim(),text:$("f_text").value.trim(),due:$("f_due").value,who:$("f_who").value.trim(),notes:$("f_notes").value.trim()};
     if(!rec.property){ $("itemErr").textContent="Pick a property or General."; return; }
     if(!rec.text){ $("itemErr").textContent="Add the task."; return; }
     send({action:"save",item:rec},"Saved").then(function(r){ if(r&&r.ok) $("dlg").close(); else if(r) $("itemErr").textContent=errText(r); });
@@ -245,15 +249,16 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     var a=b.dataset.act, id=b.dataset.id, t=todos.find(function(x){return x.id===id;});
     if(a==="toggle"&&t) need(function(){ t.done=!t.done; render(); send({action:"toggle",id:id,done:t.done}, t.done?"Checked off":"Reopened"); });
     if(a==="edit"&&t) need(function(){ openItem(t); });
-    if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), p=box.dataset.p;
+    if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), qw=box.querySelector(".qwho"), p=box.dataset.p;
       if(!inp.value.trim()){ inp.focus(); return; }
-      send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:"",notes:""}},"Added"); }
+      send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }
     if(a==="clear"&&confirm("Remove all finished tasks for "+b.dataset.p+"?")) send({action:"clear_done",property:b.dataset.p},"Cleared");
   });
   document.addEventListener("keydown",function(e){ if(e.key==="Enter" && e.target.matches(".quick input[type=text]")) e.target.closest(".quick").querySelector("[data-act=quick]").click(); });
   document.addEventListener("visibilitychange",function(){ if(document.hidden){ try{localStorage.setItem("dh_seen",String(Date.now()));}catch(e){} } else refresh(); });
   window.addEventListener("pagehide",function(){ try{localStorage.setItem("dh_seen",String(Date.now()));}catch(e){} });
   setInterval(function(){ if(!document.hidden && !$("dlg").open && !(document.activeElement && document.activeElement.closest && document.activeElement.closest(".quick"))) refresh(); },20000);
+  $("wlist").innerHTML = peopleList().map(function(c){return '<option value="'+esc(c)+'">';}).join("");
   render(); refresh();
 })();
 </script>
