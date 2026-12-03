@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1A4D2E">
+<title>To Do by Property | Duckett Ops Hub</title>
+<style>
+:root{--dark:#1A4D2E;--mid:#2E7D4F;--pale:#E8F3EC;--line:#C9DCCF;--bg:#F6FAF7;--card:#fff;--ink:#14231A;--muted:#5B6F62;--amber:#FFF3CD;--amberink:#7A5200;--bad:#FDE7E3;--badink:#9A2A16;--btn:#1A4D2E;--btnink:#fff;--serif:Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--dark:#0F2E1B;--mid:#4FA878;--pale:#17301F;--line:#2A4A36;--bg:#0D1710;--card:#142119;--ink:#E6F2EA;--muted:#93AA9B;--amber:#3A2F0E;--amberink:#F0CD74;--bad:#3A1712;--badink:#FFB4A5;--btn:#4FA878;--btnink:#0D1710;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;padding-top:env(safe-area-inset-top,0)}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+header{background:var(--dark);color:#fff}
+.bar{max-width:760px;margin:0 auto;padding:14px 18px 16px;display:flex;align-items:center;gap:12px}
+.mark{width:42px;height:42px;border-radius:12px;background:#fff;color:#1A4D2E;font:700 24px var(--serif);display:flex;align-items:center;justify-content:center;text-decoration:none}
+.bar h1{margin:0;font:700 22px/1.1 var(--serif)}.bar small{display:block;font-size:13px;opacity:.8;margin-top:3px}
+main{max-width:760px;margin:0 auto;padding:18px 18px 60px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.sum div{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.sum b{display:block;font:700 26px/1 var(--serif)}.sum span{font-size:13px;color:var(--muted);font-weight:700}
+.sum .hot b{color:var(--badink)}
+.lock{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.row2 input{flex:1 1 200px;width:auto}
+.pbtn{background:var(--btn);color:var(--btnink);border:0;border-radius:10px;padding:11px 18px;font-weight:700;min-height:44px}
+.ghost{background:transparent;border:1.5px solid var(--btn);color:var(--btn);border-radius:10px;padding:9px 14px;font-weight:700}
+.ghost.small{padding:6px 11px;font-size:13.5px;border-radius:8px}.ghost.danger{border-color:#b3412c;color:#b3412c}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}
+.chip{flex:0 0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.prop{background:var(--card);border:1.5px solid var(--line);border-left:8px solid var(--mid);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.prop.bad{border-left-color:#E0A21B}.prop.warn{border-left-color:#d9a21b}.prop.empty{border-left-color:var(--line)}
+.phead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:none;border:0;padding:14px 16px;min-height:64px}
+.paddr{display:block;font:700 20px/1.2 var(--serif)}.pmeta{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
+.chev{font-size:20px;color:var(--muted);transition:transform .15s}.phead[aria-expanded=true] .chev{transform:rotate(180deg)}
+.pbody{border-top:1px solid var(--line);padding:10px 12px 14px;background:var(--bg)}.pbody[hidden]{display:none}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.cb{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:2.5px solid var(--mid);background:var(--card);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;margin-top:1px}
+.task.done .cb{background:var(--mid)}
+.tx{flex:1;min-width:0}.tt{font-weight:600;word-wrap:break-word}.task.done .tt{text-decoration:line-through;color:var(--muted)}
+.tm{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;align-items:center}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12.5px;background:var(--pale)}
+.tag.bad{background:#F5B83D;color:#4A3000}.tag.new{background:var(--mid);color:#fff}
+.task.late{background:var(--amber);border-color:#E0B13A;border-left:6px solid #E0A21B}
+.who{display:flex;gap:8px;margin:0 0 10px;align-items:center;font-size:14px;color:var(--muted);font-weight:700}
+.by{font-size:12.5px;color:var(--muted)}.tag.warn{background:var(--amber);color:var(--amberink)}
+.nt{margin:6px 0 0;font-size:14px;color:var(--muted);white-space:pre-wrap}
+.edit{background:none;border:0;color:var(--muted);font-weight:700;font-size:13.5px;padding:6px 4px;text-decoration:underline}
+.quick{display:grid;grid-template-columns:1fr 150px auto;gap:8px;margin-top:6px}
+.cl{margin-top:8px}
+.none{text-align:center;color:var(--muted);padding:10px}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,30,18,.6)}
+.dlg{padding:20px;display:grid;gap:12px}.dlg h3{margin:0;font:700 22px var(--serif)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.f label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+.dfoot{display:flex;justify-content:flex-end;gap:10px}
+.err{color:var(--badink);font-weight:700;font-size:14px;min-height:1em}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}.toast.on{opacity:1}
+@media (max-width:560px){.g2{grid-template-columns:1fr}.quick{grid-template-columns:1fr 1fr}.quick input:first-child{grid-column:1/3}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="mark" href="/" aria-label="Back to Duckett Ops Hub">D</a><div><h1>To Do by Property</h1><small>Danielle and Brandon, shared live. <a href="/" style="color:#fff">Back to Hub</a></small></div></div></header>
+<main>
+  <div class="sum" id="sum"></div>
+  <div class="who" id="who"></div>
+  <p class="lock" id="lockline"></p>
+  <div class="row2"><input type="search" id="q" placeholder="Search tasks or properties" aria-label="Search"><button class="pbtn" id="addBtn">Add task</button><button class="ghost" id="lockBtn">Unlock editing</button></div>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+</main>
+
+<dialog id="dlg"><div class="dlg">
+  <h3 id="dlgTitle">Add task</h3>
+  <div class="f"><label for="f_property">Property or category</label><input id="f_property" list="plist" placeholder="Pick one or type a new one"></div>
+  <datalist id="plist"></datalist>
+  <div class="f"><label for="f_text">Task</label><input id="f_text" maxlength="300"></div>
+  <div class="g2">
+    <div class="f"><label for="f_due">Due date</label><input type="date" id="f_due"></div>
+    <div class="f"><label for="f_who">Who</label><select id="f_who"><option value="">Anyone</option><option>Danielle</option><option>Brandon</option><option>Both</option></select></div>
+  </div>
+  <div class="f"><label for="f_notes">Notes (optional)</label><textarea id="f_notes" rows="3"></textarea></div>
+  <div class="err" id="itemErr" role="alert"></div>
+  <div class="dfoot"><button class="ghost danger" id="delBtn" style="margin-right:auto">Delete</button><button class="ghost" id="cancelBtn">Cancel</button><button class="pbtn" id="saveBtn">Save</button></div>
+</div></dialog>
+<dialog id="pdlg"><div class="dlg">
+  <h3>Unlock editing</h3>
+  <p id="pHelp" style="margin:0;color:var(--muted)">Enter the shared hub passphrase. This phone will remember it, and it is the same one you use on Permits and Licenses.</p>
+  <div class="f"><label for="pp1">Passphrase</label><input type="password" id="pp1" autocomplete="current-password"></div>
+  <div class="err" id="pErr" role="alert"></div>
+  <div class="dfoot"><button class="ghost" id="pCancel">Cancel</button><button class="pbtn" id="pGo">Unlock</button></div>
+</div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  var GENERAL = "General";
+  var PROPS = ["1905 McCulloh St","1713 Druid Hill Ave","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","2120 Bolton St","1937 Druid Hill Ave","1927 Druid Hill Ave","1923 Druid Hill Ave","731 Newington Ave"];
+  var API = "/api/todos";
+  var todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
+  var me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
+  try { me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){ t.classList.remove("on"); },2400); }
+  function dleft(iso){ if(!iso) return null; var p=iso.split("-"), d=new Date(+p[0],+p[1]-1,+p[2]), n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()); return Math.round((d-t)/86400000); }
+  function fdate(iso){ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+  function pl(n,w){ return n+" "+w+(n===1?"":"s"); }
+  function dueTag(t){
+    var n = dleft(t.due);
+    if (n === null) return "";
+    if (t.done) return '<span class="tag">Due '+fdate(t.due)+'</span>';
+    if (n < 0) return '<span class="tag bad">Overdue '+pl(-n,"day")+'</span>';
+    if (n === 0) return '<span class="tag bad">Due today</span>';
+    if (n === 1) return '<span class="tag warn">Due tomorrow</span>';
+    if (n <= 7) return '<span class="tag warn">Due '+fdate(t.due)+'</span>';
+    return '<span class="tag">Due '+fdate(t.due)+'</span>';
+  }
+  function byDue(a,b){ if(a.done!==b.done) return a.done?1:-1; var x=dleft(a.due), y=dleft(b.due); if(x===null&&y===null) return (a.created||0)-(b.created||0); if(x===null) return 1; if(y===null) return -1; return x-y; }
+  function statusLine(){
+    if (mode==="live") return "Live. Updated "+new Date(lastSync).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})+".";
+    if (mode==="cached") return "Offline. Showing the list saved on this phone. Reconnect to refresh.";
+    if (mode==="error") return "Could not reach the server.";
+    return "Loading";
+  }
+  function cats(){
+    var set = {}; var out = [GENERAL];
+    PROPS.forEach(function(p){ set[p.toLowerCase()]=1; out.push(p); });
+    todos.forEach(function(t){ var k=t.property.toLowerCase(); if(k!==GENERAL.toLowerCase() && !set[k]){ set[k]=1; out.push(t.property); } });
+    return out;
+  }
+  function matches(t){
+    if (who!=="all" && t.who!==who && t.who!=="Both") return false;
+    if (filter==="open" && t.done) return false;
+    if (filter==="overdue" && (t.done || !(dleft(t.due)<0 && t.due))) return false;
+    if (filter==="week"){ var n=dleft(t.due); if (t.done || n===null || n>7) return false; }
+    if (filter==="done" && !t.done) return false;
+    var q=$("q").value.trim().toLowerCase();
+    if (q && [t.text,t.property,t.notes,t.who].join(" ").toLowerCase().indexOf(q)<0) return false;
+    return true;
+  }
+  function taskHtml(t){
+    var late = !t.done && t.due && dleft(t.due)<0;
+    var fresh = t.by && t.by!==me && (t.upd||0)>seen;
+    var byl = t.by && t.upd ? '<span class="by">'+(t.done?'Checked off':'Updated')+' by '+esc(t.by)+', '+new Date(t.upd).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</span>' : '';
+    return '<div class="task'+(t.done?' done':'')+(late?' late':'')+'"><button class="cb" data-act="toggle" data-id="'+esc(t.id)+'" aria-label="'+(t.done?'Mark not done':'Mark done')+': '+esc(t.text)+'" aria-pressed="'+t.done+'">'+(t.done?'&#10003;':'')+'</button>'+
+      '<div class="tx"><div class="tt">'+esc(t.text)+'</div><div class="tm">'+(fresh?'<span class="tag new">New from '+esc(t.by)+'</span>':'')+dueTag(t)+(t.who?'<span class="tag">'+esc(t.who)+'</span>':'')+'<button class="edit" data-act="edit" data-id="'+esc(t.id)+'">Edit</button></div>'+byl+(t.notes?'<p class="nt">'+esc(t.notes)+'</p>':'')+'</div></div>';
+  }
+  function render(){
+    var open = todos.filter(function(t){return !t.done;});
+    var over = open.filter(function(t){return t.due && dleft(t.due)<0;}).length;
+    var wk = open.filter(function(t){var n=dleft(t.due); return t.due && n>=0 && n<=7;}).length;
+    $("sum").innerHTML = '<div><b>'+open.length+'</b><span>Open</span></div><div class="'+(over?'hot':'')+'"><b>'+over+'</b><span>Overdue</span></div><div><b>'+wk+'</b><span>Due in 7 days</span></div>';
+    $("lockline").textContent = statusLine()+(unlocked?" Editing is unlocked on this phone.":" Viewing only. Unlock editing to add or check off tasks.");
+    $("who").innerHTML = '<span>I am</span>'+["Danielle","Brandon"].map(function(n){return '<button class="chip" data-me="'+n+'" aria-pressed="'+(me===n)+'">'+n+'</button>';}).join("");
+    $("addBtn").style.display = unlocked?"":"none";
+    $("lockBtn").textContent = unlocked?"Lock editing":"Unlock editing";
+    var F=[["open","Open"],["overdue","Overdue"],["week","Due this week"],["done","Done"],["all","Everything"]], W=[["all","Everyone"],["Danielle","Danielle"],["Brandon","Brandon"]];
+    $("chips").innerHTML = F.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+W.map(function(w){return '<button class="chip" data-w="'+w[0]+'" aria-pressed="'+(who===w[0])+'">'+w[1]+'</button>';}).join("");
+    var q=$("q").value.trim(), narrow = (filter!=="open" && filter!=="all") || who!=="all" || !!q;
+    var groups = cats().map(function(c){
+      var all = todos.filter(function(t){return t.property.toLowerCase()===c.toLowerCase();});
+      var shown = all.filter(matches).sort(byDue);
+      var op = all.filter(function(t){return !t.done;}), ov = op.filter(function(t){return t.due && dleft(t.due)<0;});
+      var next = null; op.forEach(function(t){var n=dleft(t.due); if(n!==null && (next===null||n<next)) next=n;});
+      return {name:c, all:all, shown:shown, open:op.length, over:ov.length, done:all.length-op.length, next:next};
+    });
+    groups.sort(function(a,b){
+      if(a.name===GENERAL) return -1; if(b.name===GENERAL) return 1;
+      if((a.over>0)!==(b.over>0)) return a.over>0?-1:1;
+      if((a.open>0)!==(b.open>0)) return a.open>0?-1:1;
+      if(a.next!==null && b.next!==null && a.next!==b.next) return a.next-b.next;
+      if((a.next===null)!==(b.next===null)) return a.next===null?1:-1;
+      return 0;
+    });
+    if (!loaded){ $("list").innerHTML='<div class="none">Loading</div>'; return; }
+    $("list").innerHTML = groups.filter(function(g){ return !narrow || g.shown.length; }).map(function(g){
+      var key=g.name.toLowerCase(), isOpen = (key in openMap) ? openMap[key] : (narrow || g.over>0 || g.name===GENERAL);
+      var cls = g.over?"bad":(g.next!==null && g.next<=7?"warn":(g.open?"":"empty"));
+      var meta = g.open ? pl(g.open,"open task")+(g.over?", "+g.over+" overdue":"")+(g.done?", "+g.done+" done":"") : (g.done? "All done, "+g.done+" finished" : "No tasks yet");
+      var body = g.shown.length ? g.shown.map(taskHtml).join("") : '<div class="none">Nothing here.</div>';
+      var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'"><input type="date" aria-label="Due date"><button class="pbtn" data-act="quick">Add</button></div>' : "";
+      var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
+      return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+'</div></section>';
+    }).join("") || '<div class="none">Nothing matches.</div>';
+  }
+  function saveCache(){ try{ localStorage.setItem("dh_todos", JSON.stringify({todos:todos,t:Date.now()})); }catch(e){} }
+  function apply(j){ if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
+  function post(b){ return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});}); }
+  function refresh(){
+    return fetch(API,{cache:"no-store"}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+      configured=!!j.configured; apply(j);
+      if (pass && configured && !unlocked) post({action:"verify",passphrase:pass}).then(function(r){ if(r.ok) unlocked=true; else if(r.status===401){ pass=""; try{localStorage.removeItem("dh_pass");}catch(e){} } render(); }).catch(function(){});
+    }).catch(function(){ mode = loaded?"cached":"error"; render(); });
+  }
+  function errText(r){ var e=r.j&&r.j.error; if(e==="bad_passphrase") return "That passphrase is not right."; if(e==="locked") return "Too many tries. Wait "+Math.ceil((r.j.retryAfterSec||300)/60)+" minutes."; if(e==="not_configured") return "Set up the shared passphrase first from Permits and Licenses in the hub."; if(e==="bad_item") return "Add a task and a property, and use the date picker for the date."; return "Something went wrong. Check your connection and try again."; }
+  function need(fn){ if(unlocked) return fn(); pending=fn; $("pErr").textContent=""; $("pp1").value=""; $("pdlg").showModal(); }
+  function send(body, okMsg){
+    body.passphrase = pass; body.by = me; if(body.item) body.item.by = me;
+    return post(body).then(function(r){
+      if(!r.ok){ if(r.status===401){ unlocked=false; render(); } if(r.j && r.j.todos) apply(r.j); toast(errText(r)); return r; }
+      apply(r.j); if(okMsg) toast(okMsg); return r;
+    }).catch(function(){ toast(errText({})); });
+  }
+  function newId(){ return "t"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36); }
+  function openItem(t, prop){
+    editingId = t?t.id:null; $("itemErr").textContent="";
+    $("dlgTitle").textContent = t?"Edit task":"Add task";
+    $("f_property").value = t?t.property:(prop||GENERAL); $("f_text").value=t?t.text:""; $("f_due").value=t?t.due:""; $("f_who").value=t?t.who:""; $("f_notes").value=t?t.notes:"";
+    $("delBtn").style.display = t?"":"none";
+    $("plist").innerHTML = cats().map(function(c){return '<option value="'+esc(c)+'">';}).join("");
+    $("dlg").showModal();
+  }
+  $("saveBtn").onclick=function(){
+    var rec={id:editingId||newId(),property:$("f_property").value.trim(),text:$("f_text").value.trim(),due:$("f_due").value,who:$("f_who").value,notes:$("f_notes").value.trim()};
+    if(!rec.property){ $("itemErr").textContent="Pick a property or General."; return; }
+    if(!rec.text){ $("itemErr").textContent="Add the task."; return; }
+    send({action:"save",item:rec},"Saved").then(function(r){ if(r&&r.ok) $("dlg").close(); else if(r) $("itemErr").textContent=errText(r); });
+  };
+  $("delBtn").onclick=function(){ if(!editingId||!confirm("Delete this task?")) return; send({action:"delete",id:editingId},"Deleted").then(function(r){ if(r&&r.ok) $("dlg").close(); }); };
+  $("cancelBtn").onclick=function(){ $("dlg").close(); };
+  $("addBtn").onclick=function(){ openItem(null); };
+  $("lockBtn").onclick=function(){ if(unlocked){ pass=""; unlocked=false; try{localStorage.removeItem("dh_pass");}catch(e){} render(); toast("Editing locked"); } else need(function(){}); };
+  $("pCancel").onclick=function(){ pending=null; $("pdlg").close(); };
+  $("pGo").onclick=function(){
+    var p=$("pp1").value;
+    post({action:"verify",passphrase:p}).then(function(r){
+      if(!r.ok){ $("pErr").textContent=errText(r); return; }
+      pass=p; unlocked=true; try{localStorage.setItem("dh_pass",p);}catch(e){}
+      $("pdlg").close(); render(); toast("Editing unlocked"); var f=pending; pending=null; if(f) f();
+    }).catch(function(){ $("pErr").textContent=errText({}); });
+  };
+  $("q").addEventListener("input",render);
+  document.addEventListener("click",function(e){
+    var m=e.target.closest("[data-me]"); if(m){ me=m.dataset.me; try{localStorage.setItem("dh_me",me);}catch(x){} render(); return; }
+    var c=e.target.closest("[data-f]"); if(c){ filter=c.dataset.f; render(); return; }
+    c=e.target.closest("[data-w]"); if(c){ who=c.dataset.w; render(); return; }
+    c=e.target.closest("[data-toggle]"); if(c){ openMap[c.dataset.toggle]=c.getAttribute("aria-expanded")!=="true"; render(); return; }
+    var b=e.target.closest("[data-act]"); if(!b) return;
+    var a=b.dataset.act, id=b.dataset.id, t=todos.find(function(x){return x.id===id;});
+    if(a==="toggle"&&t) need(function(){ t.done=!t.done; render(); send({action:"toggle",id:id,done:t.done}, t.done?"Checked off":"Reopened"); });
+    if(a==="edit"&&t) need(function(){ openItem(t); });
+    if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), p=box.dataset.p;
+      if(!inp.value.trim()){ inp.focus(); return; }
+      send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:"",notes:""}},"Added"); }
+    if(a==="clear"&&confirm("Remove all finished tasks for "+b.dataset.p+"?")) send({action:"clear_done",property:b.dataset.p},"Cleared");
+  });
+  document.addEventListener("keydown",function(e){ if(e.key==="Enter" && e.target.matches(".quick input[type=text]")) e.target.closest(".quick").querySelector("[data-act=quick]").click(); });
+  document.addEventListener("visibilitychange",function(){ if(document.hidden){ try{localStorage.setItem("dh_seen",String(Date.now()));}catch(e){} } else refresh(); });
+  window.addEventListener("pagehide",function(){ try{localStorage.setItem("dh_seen",String(Date.now()));}catch(e){} });
+  setInterval(function(){ if(!document.hidden && !$("dlg").open && !(document.activeElement && document.activeElement.closest && document.activeElement.closest(".quick"))) refresh(); },20000);
+  render(); refresh();
+})();
+</script>
+</body>
+</html>

@@ -271,6 +271,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
 (function(){
   // ---------- Links (edit here, then republish) ----------
   var TOOLS = [
+    {name:"To Do by Property", desc:"Shared checklist for every property plus a General list, with due dates and check offs", url:"/todos.html", same:true},
     {name:"Financial and Entity", desc:"Entities and banking, with or without a property", url:"https://claude.ai/artifact/DQhAUMJndnfueoWyvVGYfH"},
     {name:"BGE Status Tracker", desc:"Utility status and bills due by property", url:"https://claude.ai/artifact/ERF9C6xnue6D1xZ5v355mM"},
     {name:"Permits and Licenses", desc:"Registrations, rental licenses, and permits with live expiration alerts", go:"permits"},
@@ -555,7 +556,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   function renderTools(){
     document.getElementById("tools").innerHTML=TOOLS.map(function(t){
       var btn = t.go ? '<button class="open" data-go="'+t.go+'">Open</button>' : t.url
-        ? '<a class="open" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Open</a>'
+        ? '<a class="open" href="'+esc(t.url)+'"'+(t.same?'':' target="_blank" rel="noopener noreferrer"')+'>Open</a>'
         : '<span class="open" aria-disabled="true">Link needed</span>';
       return '<div class="tool"><div class="txt"><p class="name">'+esc(t.name)+'</p><p class="desc">'+esc(t.desc)+'</p></div>'+btn+'</div>';
     }).join("");
