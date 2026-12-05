@@ -124,7 +124,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   var SEED = {"Construction":["1905 McCulloh St","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","1713 Druid Hill Ave","2120 Bolton St","1937 Druid Hill Ave","1923 Druid Hill Ave"],"Maintenance & Upgrades":["1927 Druid Hill Ave","731 Newington Ave"]};
   var API = "/api/todos";
   var gmap = SEED, todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
-  var pendingClear = null, drafts = {}, me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
+  var gone = {}, pendingClear = null, drafts = {}, me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
   try { var gg = JSON.parse(localStorage.getItem("dh_groups")||"null"); if (gg && Array.isArray(gg[GROUPS[0]]) && Array.isArray(gg[GROUPS[1]])) gmap = gg; me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
@@ -225,7 +225,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     $("list").innerHTML = html || '<div class="none">Nothing matches.</div>';
   }
   function saveCache(){ try{ localStorage.setItem("dh_todos", JSON.stringify({todos:todos,t:Date.now()})); }catch(e){} }
-  function apply(j){ if(j && j.groups && Array.isArray(j.groups[GROUPS[0]]) && Array.isArray(j.groups[GROUPS[1]])){ gmap=j.groups; try{localStorage.setItem("dh_groups",JSON.stringify(gmap));}catch(e){} } if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
+  function apply(j){ if(j && j.groups && Array.isArray(j.groups[GROUPS[0]]) && Array.isArray(j.groups[GROUPS[1]])){ gmap=j.groups; try{localStorage.setItem("dh_groups",JSON.stringify(gmap));}catch(e){} } if(j && Array.isArray(j.todos)){ var nowT=Date.now(); todos=j.todos.filter(function(t){ return !(gone[t.id] && nowT-gone[t.id]<180000); }); lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
   function post(b){ return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});}); }
   var lastWrite = 0;
   function refresh(){
@@ -270,7 +270,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     var req = extras.length ? {action:"save_many",items:[rec].concat(extras.map(function(n){ return {id:newId(),group:rec.group,property:n,text:rec.text,due:rec.due,who:rec.who,notes:rec.notes,by:me}; }))} : {action:"save",item:rec};
     send(req, extras.length ? "Saved in "+(extras.length+1)+" properties" : "Saved").then(function(r){ if(r&&r.ok) $("dlg").close(); else if(r) $("itemErr").textContent=errText(r); });
   };
-  $("delBtn").onclick=function(){ if(!editingId||!confirm("Delete this task?")) return; send({action:"delete",id:editingId},"Deleted").then(function(r){ if(r&&r.ok) $("dlg").close(); }); };
+  $("delBtn").onclick=function(){ if(!editingId||!confirm("Delete this task?")) return; var delId=editingId; gone[delId]=Date.now(); send({action:"delete",id:delId},"Deleted").then(function(r){ if(r&&r.ok) $("dlg").close(); }); };
   $("cancelBtn").onclick=function(){ $("dlg").close(); };
   $("addBtn").onclick=function(){ openItem(null); };
   function openProp(g){ need(function(){ $("cErr").textContent=""; $("c_name").value=""; $("c_group").innerHTML=GROUPS.map(function(x){return '<option'+(x===(g||GROUPS[0])?" selected":"")+'>'+esc(x)+'</option>';}).join(""); $("cdlg").showModal(); }); }

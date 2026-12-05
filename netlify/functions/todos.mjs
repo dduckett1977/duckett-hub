@@ -2,7 +2,8 @@ import { getStore } from "@netlify/blobs";
 import { handleTodos } from "../lib/todos.mjs";
 
 export default async (req) => {
-  const s = getStore("duckett-hub");
+  // Strong consistency: always read the newest saved list, so a deleted task cannot come back from a stale copy.
+  const s = getStore({ name: "duckett-hub", consistency: "strong" });
   const store = {
     get: (k) => s.get(k, { type: "json" }),
     set: (k, v) => s.setJSON(k, v),
