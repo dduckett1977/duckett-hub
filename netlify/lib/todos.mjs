@@ -1,24 +1,32 @@
-import { scrypt, randomBytes, timingSafeEqual } from "node:crypto";
+import { scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 const scryptAsync = promisify(scrypt);
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+export const GROUPS = ["Construction", "Maintenance & Upgrades"];
+export const SEED_GROUPS = {
+  "Construction": ["1905 McCulloh St", "1421 McCulloh St", "1423 McCulloh St", "2032 McCulloh St", "1713 Druid Hill Ave", "2120 Bolton St", "1937 Druid Hill Ave", "1923 Druid Hill Ave"],
+  "Maintenance & Upgrades": ["1927 Druid Hill Ave", "731 Newington Ave"],
+};
 const MAX_BODY = 100000, MAX_ITEMS = 3000, MAX_FAILS = 5, LOCK_MS = 5 * 60 * 1000;
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 
 export function cleanTodo(raw, prev) {
   if (!raw || typeof raw !== "object") return null;
   const id = String(raw.id || "");
   if (!ID.test(id)) return null;
+  const group = String(raw.group == null ? "" : raw.group).trim();
   const property = String(raw.property == null ? "" : raw.property).trim();
   const text = String(raw.text == null ? "" : raw.text).trim();
   const due = String(raw.due == null ? "" : raw.due).trim();
   const who = String(raw.who == null ? "" : raw.who).trim();
   const notes = String(raw.notes == null ? "" : raw.notes).trim();
+  if (!GROUPS.includes(group)) return null;
   if (!property || property.length > 120) return null;
   if (!text || text.length > 300) return null;
   if (due && !DATE.test(due)) return null;
@@ -27,12 +35,11 @@ export function cleanTodo(raw, prev) {
   const by = String(raw.by == null ? "" : raw.by).trim();
   if (by && !["Danielle", "Brandon"].includes(by)) return null;
   const done = prev ? !!prev.done : false;
-  return { id, property, text, due, who, notes, done, doneAt: prev ? prev.doneAt || 0 : 0, created: prev ? prev.created : Date.now(), by, upd: Date.now(), num: prev ? prev.num || 0 : 0 };
+  return { id, group, property, text, due, who, notes, done, doneAt: prev ? prev.doneAt || 0 : 0, created: prev ? prev.created : Date.now(), by, upd: Date.now(), num: prev ? prev.num || 0 : 0 };
 }
 
 async function hashPass(pass, saltHex) {
-  const salt = Buffer.from(saltHex, "hex");
-  return Buffer.from(await scryptAsync(pass, salt, 32)).toString("hex");
+  return Buffer.from(await scryptAsync(pass, Buffer.from(saltHex, "hex"), 32)).toString("hex");
 }
 async function checkPass(pass, auth) {
   if (!auth || typeof pass !== "string" || !pass) return false;
@@ -40,13 +47,26 @@ async function checkPass(pass, auth) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+function seedCopy() { return { "Construction": SEED_GROUPS["Construction"].slice(), "Maintenance & Upgrades": SEED_GROUPS["Maintenance & Upgrades"].slice() }; }
+function cleanGroups(g) {
+  const out = seedCopy();
+  if (g && typeof g === "object") for (const k of GROUPS) if (Array.isArray(g[k])) out[k] = g[k].map(String);
+  return out;
+}
+// Old tasks have no group: they belong to the first group whose property list holds their address.
+function groupOf(t, groups) {
+  if (GROUPS.includes(t.group)) return t.group;
+  for (const g of GROUPS) if (groups[g].some((p) => same(p, t.property))) return g;
+  return "";
+}
+
 // store: { get(key), set(key, value) }. Uses the same shared passphrase as Permits and Licenses.
 export async function handleTodos(req, store, now = Date.now()) {
   const method = req.method.toUpperCase();
   if (method === "GET") {
     const todos = (await store.get("todos")) || [];
-    const cats = (await store.get("todoCats")) || [];
-    return json({ todos: Array.isArray(todos) ? todos : [], cats: Array.isArray(cats) ? cats : [], configured: !!(await store.get("auth")), serverTime: now });
+    const groups = cleanGroups(await store.get("todoGroups"));
+    return json({ todos: Array.isArray(todos) ? todos : [], groups, configured: !!(await store.get("auth")), serverTime: now });
   }
   if (method !== "POST") return json({ error: "method" }, 405);
   const text = await req.text();
@@ -65,13 +85,12 @@ export async function handleTodos(req, store, now = Date.now()) {
 
   let todos = (await store.get("todos")) || [];
   if (!Array.isArray(todos)) todos = [];
+  let groups = cleanGroups(await store.get("todoGroups"));
   const action = body.action;
   // Give every task a permanent number (oldest first), so you can say "do #12".
   let maxNum = todos.reduce((m, t) => Math.max(m, t.num || 0), 0);
   todos.filter((t) => !t.num).sort((a, b) => (a.created || 0) - (b.created || 0)).forEach((t) => { t.num = ++maxNum; });
-  let cats = (await store.get("todoCats")) || [];
-  if (!Array.isArray(cats)) cats = [];
-  const save = async () => { await store.set("todos", todos); await store.set("todoCats", cats); return json({ ok: true, todos, cats }); };
+  const save = async () => { await store.set("todos", todos); await store.set("todoGroups", groups); return json({ ok: true, todos, groups }); };
 
   if (action === "verify") return json({ ok: true });
   if (action === "save") {
@@ -83,7 +102,7 @@ export async function handleTodos(req, store, now = Date.now()) {
   }
   if (action === "toggle") {
     const t = todos.find((x) => x.id === body.id);
-    if (!t) return json({ error: "not_found", todos }, 404);
+    if (!t) return json({ error: "not_found", todos, groups }, 404);
     t.done = !!body.done; t.doneAt = t.done ? now : 0;
     const by = String(body.by || ""); t.by = ["Danielle", "Brandon"].includes(by) ? by : ""; t.upd = now;
     return save();
@@ -93,21 +112,22 @@ export async function handleTodos(req, store, now = Date.now()) {
     todos = todos.filter((x) => x.id !== body.id);
     return save();
   }
-  if (action === "add_cat") {
-    const name = String(body.name || "").trim();
-    if (!name || name.length > 120) return json({ error: "bad_item" }, 400);
-    if (!cats.some((c) => c.toLowerCase() === name.toLowerCase())) { if (cats.length >= 200) return json({ error: "full" }, 400); cats.push(name); }
+  if (action === "add_prop") {
+    const g = String(body.group || ""), name = String(body.name || "").trim();
+    if (!GROUPS.includes(g) || !name || name.length > 120) return json({ error: "bad_item" }, 400);
+    if (!groups[g].some((p) => same(p, name))) { if (groups[g].length >= 200) return json({ error: "full" }, 400); groups[g].push(name); }
     return save();
   }
-  if (action === "del_cat") {
-    const name = String(body.name || "");
-    if (todos.some((t) => t.property.toLowerCase() === name.toLowerCase())) return json({ error: "not_empty" }, 400);
-    cats = cats.filter((c) => c.toLowerCase() !== name.toLowerCase());
+  if (action === "del_prop") {
+    const g = String(body.group || ""), name = String(body.name || "");
+    if (!GROUPS.includes(g)) return json({ error: "bad_item" }, 400);
+    if (todos.some((t) => groupOf(t, groups) === g && same(t.property, name))) return json({ error: "not_empty" }, 400);
+    groups[g] = groups[g].filter((p) => !same(p, name));
     return save();
   }
   if (action === "clear_done") {
-    const p = String(body.property || "");
-    todos = todos.filter((x) => !(x.done && x.property === p));
+    const g = String(body.group || ""), p = String(body.property || "");
+    todos = todos.filter((x) => !(x.done && same(x.property, p) && groupOf(x, groups) === g));
     return save();
   }
   return json({ error: "bad_action" }, 400);

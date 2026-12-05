@@ -32,8 +32,17 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:2px 0 12px}.chips select{width:auto;flex:0 0 auto;padding:8px 12px;font-weight:700;border-radius:999px}
 .chip{flex:0 0 auto;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px}
 .chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+.gbanner{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:16px;padding:14px 16px;margin:22px 0 12px;color:#fff}
+.gbanner:first-child{margin-top:0}
+.gb-mu{background:var(--dark)}.gb-con{background:#3E4A52}.gb-uns{background:#6B6B6B}
+@media (prefers-color-scheme:dark){.gb-con{background:#52626D}.gb-uns{background:#555}}
+.gname{font:700 22px/1.15 var(--serif)}.gmeta{font-size:14px;opacity:.9;margin-top:2px}
+.gadd{background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.gnote{margin:0 0 10px;color:var(--muted);font-size:14.5px}
+.prop.con{border-left-color:#5B6F7A}
+.prop.bad .phead{background:var(--amber)}
 .prop{background:var(--card);border:1.5px solid var(--line);border-left:8px solid var(--mid);border-radius:16px;margin-bottom:12px;overflow:hidden}
-.prop.bad{border-left-color:#E0A21B}.prop.warn{border-left-color:#d9a21b}.prop.empty{border-left-color:var(--line)}
+.prop.bad{border-left-color:#E0A21B;border-color:#E0B13A}.prop.warn{border-left-color:#d9a21b}.prop.empty{border-left-color:var(--line)}
 .phead{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:none;border:0;padding:14px 16px;min-height:64px}
 .paddr{display:block;font:700 20px/1.2 var(--serif)}.pmeta{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
 .chev{font-size:20px;color:var(--muted);transition:transform .15s}.phead[aria-expanded=true] .chev{transform:rotate(180deg)}
@@ -73,15 +82,14 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   <div class="sum" id="sum"></div>
   <div class="who" id="who"></div>
   <p class="lock" id="lockline"></p>
-  <div class="row2"><button class="pbtn" id="addBtn">Add task</button><button class="ghost" id="catBtn">Add property or category</button><button class="ghost" id="lockBtn">Unlock editing</button></div>
+  <div class="row2"><button class="pbtn" id="addBtn">Add task</button><button class="ghost" id="catBtn">Add property</button><button class="ghost" id="lockBtn">Unlock editing</button></div>
   <div class="chips" id="chips"></div>
   <div id="list"></div>
 </main>
 
 <dialog id="dlg"><div class="dlg">
   <h3 id="dlgTitle">Add task</h3>
-  <div class="f"><label for="f_property">Property or category</label><input id="f_property" list="plist" placeholder="Pick one or type a new one"></div>
-  <datalist id="plist"></datalist>
+  <div class="g2"><div class="f"><label for="f_group">Category</label><select id="f_group"></select></div><div class="f"><label for="f_property">Property</label><select id="f_property"></select></div></div>
   <div class="f"><label for="f_text">Task</label><input id="f_text" maxlength="300" autocomplete="off"></div>
   <div class="g2">
     <div class="f"><label for="f_due">Due date</label><input type="date" id="f_due"></div>
@@ -92,9 +100,10 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   <div class="dfoot"><button class="ghost danger" id="delBtn" style="margin-right:auto">Delete</button><button class="ghost" id="cancelBtn">Cancel</button><button class="pbtn" id="saveBtn">Save</button></div>
 </div></dialog>
 <dialog id="cdlg"><div class="dlg">
-  <h3>Add property or category</h3>
-  <p style="margin:0;color:var(--muted)">Type the address or the name, like "1305 Druid Hill Ave" or "Vendors". It gets its own drawer, and you can add tasks to it right away.</p>
-  <div class="f"><label for="c_name">Name</label><input id="c_name" maxlength="120" autocomplete="off"></div>
+  <h3>Add property</h3>
+  <p style="margin:0;color:var(--muted)">Pick the category, then type the address, like "1305 Druid Hill Ave". It gets its own drawer under that category, and you can add tasks to it right away. A property can sit in both categories.</p>
+  <div class="f"><label for="c_group">Category</label><select id="c_group"></select></div>
+  <div class="f"><label for="c_name">Property address</label><input id="c_name" maxlength="120" autocomplete="off"></div>
   <div class="err" id="cErr" role="alert"></div>
   <div class="dfoot"><button class="ghost" id="cCancel">Cancel</button><button class="pbtn" id="cSave">Add</button></div>
 </div></dialog>
@@ -109,12 +118,12 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
 
 <script>
 (function(){
-  var GENERAL = "General", MAINT = "Maintenance", PEOPLE = ["Danielle","Brandon","Both","Carlos","Albert","Pedro","Ritchie"];
-  var PROPS = ["1905 McCulloh St","1713 Druid Hill Ave","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","2120 Bolton St","1937 Druid Hill Ave","1927 Druid Hill Ave","1923 Druid Hill Ave","731 Newington Ave"];
+  var GROUPS = ["Construction","Maintenance & Upgrades"], PEOPLE = ["Danielle","Brandon","Both","Carlos","Albert","Pedro","Ritchie"];
+  var SEED = {"Construction":["1905 McCulloh St","1421 McCulloh St","1423 McCulloh St","2032 McCulloh St","1713 Druid Hill Ave","2120 Bolton St","1937 Druid Hill Ave","1923 Druid Hill Ave"],"Maintenance & Upgrades":["1927 Druid Hill Ave","731 Newington Ave"]};
   var API = "/api/todos";
-  var cats0 = [], todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
+  var gmap = SEED, todos = [], configured = true, loaded = false, mode = "loading", lastSync = null;
   var pendingClear = null, drafts = {}, me = "", seen = 0, pass = "", unlocked = false, filter = "open", who = "all", openMap = {}, editingId = null, pending = null;
-  try { cats0 = JSON.parse(localStorage.getItem("dh_cats")||"[]")||[]; me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
+  try { var gg = JSON.parse(localStorage.getItem("dh_groups")||"null"); if (gg && Array.isArray(gg[GROUPS[0]]) && Array.isArray(gg[GROUPS[1]])) gmap = gg; me = localStorage.getItem("dh_me") || ""; seen = +localStorage.getItem("dh_seen") || 0; pass = localStorage.getItem("dh_pass") || ""; var cc = JSON.parse(localStorage.getItem("dh_todos") || "null"); if (cc && Array.isArray(cc.todos)) { todos = cc.todos; lastSync = cc.t; loaded = true; mode = "cached"; } } catch(e){}
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   function toast(m){ var t=$("toast"); t.textContent=m; t.classList.add("on"); setTimeout(function(){ t.classList.remove("on"); },2400); }
@@ -139,18 +148,14 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   }
   function whoOpts(val){ var l=peopleList(); if(val && l.map(function(x){return x.toLowerCase();}).indexOf(val.toLowerCase())<0) l.push(val); return '<option value="">Unassigned</option>'+l.map(function(n){return '<option'+(n===val?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'<option value="__other">Other...</option>'; }
   function peopleList(){ var out=PEOPLE.slice(); todos.forEach(function(t){ if(t.who && out.map(function(x){return x.toLowerCase();}).indexOf(t.who.toLowerCase())<0) out.push(t.who); }); return out; }
-  function cats(){
-    var set = {}; var out = [GENERAL, MAINT];
-    PROPS.forEach(function(p){ set[p.toLowerCase()]=1; out.push(p); });
-    cats0.forEach(function(c){ var k=c.toLowerCase(); if(k!==GENERAL.toLowerCase() && k!==MAINT.toLowerCase() && !set[k]){ set[k]=1; out.push(c); } });
-    todos.forEach(function(t){ var k=t.property.toLowerCase(); if(k!==GENERAL.toLowerCase() && k!==MAINT.toLowerCase() && !set[k]){ set[k]=1; out.push(t.property); } });
-    return out;
-  }
+  function gp(g){ return (gmap[g]||[]).slice(); }
+  function inList(list,name){ return list.some(function(x){return x.toLowerCase()===String(name).toLowerCase();}); }
+  function tg(t){ if(GROUPS.indexOf(t.group)>-1) return t.group; for(var i=0;i<GROUPS.length;i++){ if(inList(gp(GROUPS[i]),t.property)) return GROUPS[i]; } return ""; }
+  function drawerNames(g){ var out=gp(g); todos.forEach(function(t){ if(tg(t)===g && !inList(out,t.property)) out.push(t.property); }); return out; }
   function matches(t){
     if (who!=="all" && t.who.toLowerCase()!==who.toLowerCase() && !(t.who==="Both" && (who==="Danielle"||who==="Brandon"))) return false;
     if (filter==="open" && t.done) return false;
     if (filter==="overdue" && (t.done || !(dleft(t.due)<0 && t.due))) return false;
-    if (filter==="week"){ var n=dleft(t.due); if (t.done || n===null || n>7) return false; }
     if (filter==="done" && !t.done) return false;
     return true;
   }
@@ -161,50 +166,62 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     return '<div class="task'+(t.done?' done':'')+(late?' late':'')+'"><button class="cb" data-act="toggle" data-id="'+esc(t.id)+'" aria-label="'+(t.done?'Mark not done':'Mark done')+': '+esc(t.text)+'" aria-pressed="'+t.done+'">'+(t.done?'&#10003;':'')+'</button>'+
       '<div class="tx"><div class="tt">'+(t.num?'<span class="num">#'+t.num+'</span> ':'')+esc(t.text)+'</div><div class="tm">'+(fresh?'<span class="tag new">New from '+esc(t.by)+'</span>':'')+dueTag(t)+'<span class="tag resp">'+(t.who?'Responsible: '+esc(t.who):'Unassigned')+'</span>'+'<button class="edit" data-act="edit" data-id="'+esc(t.id)+'">Edit</button></div>'+byl+(t.notes?'<p class="nt">'+esc(t.notes)+'</p>':'')+'</div></div>';
   }
+  function mkDrawer(g,name){
+    var all = todos.filter(function(t){return tg(t)===g && t.property.toLowerCase()===name.toLowerCase();});
+    var op = all.filter(function(t){return !t.done;}), ov = op.filter(function(t){return t.due && dleft(t.due)<0;});
+    var next = null; op.forEach(function(t){var n=dleft(t.due); if(n!==null && (next===null||n<next)) next=n;});
+    return {group:g, name:name, all:all, shown:all.filter(matches).sort(byDue), open:op.length, over:ov.length, done:all.length-op.length, next:next};
+  }
+  function drawerSort(a,b){
+    if((a.over>0)!==(b.over>0)) return a.over>0?-1:1;
+    if((a.open>0)!==(b.open>0)) return a.open>0?-1:1;
+    if(a.next!==null && b.next!==null && a.next!==b.next) return a.next-b.next;
+    if((a.next===null)!==(b.next===null)) return a.next===null?1:-1;
+    return 0;
+  }
+  function drawerHtml(g, narrow){
+    var key=(g.group+"|"+g.name).toLowerCase(), isOpen = (key in openMap) ? openMap[key] : (narrow || g.over>0);
+    var cls = (g.over?"bad":(g.open?"":"empty"))+(g.group===GROUPS[0]?" con":"");
+    var meta = g.open ? pl(g.open,"open task")+(g.over?", "+g.over+" overdue":"")+(g.done?", "+g.done+" done":"") : (g.done? "All done, "+g.done+" finished" : "No tasks yet");
+    var body = g.shown.length ? g.shown.map(taskHtml).join("") : '<div class="none">Nothing here.</div>';
+    var dr = drafts[key] || {text:"",due:"",who:""};
+    var quick = unlocked ? '<div class="quick" data-g="'+esc(g.group)+'" data-p="'+esc(g.name)+'"><input type="text" autocomplete="off" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'" value="'+esc(dr.text)+'"><input type="date" aria-label="Due date" value="'+esc(dr.due)+'"><select class="qwho" aria-label="Responsible">'+whoOpts(dr.who)+'</select><button class="pbtn" data-act="quick">Add</button></div>' : "";
+    var rmv = unlocked && !g.all.length ? '<div class="cl"><button class="ghost small danger" data-act="delprop" data-g="'+esc(g.group)+'" data-p="'+esc(g.name)+'">Remove this empty property</button></div>' : "";
+    var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-g="'+esc(g.group)+'" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
+    return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+rmv+'</div></section>';
+  }
   function render(){
     var open = todos.filter(function(t){return !t.done;});
     var over = open.filter(function(t){return t.due && dleft(t.due)<0;}).length;
     var wk = open.filter(function(t){var n=dleft(t.due); return t.due && n>=0 && n<=7;}).length;
+    var doneN = todos.length-open.length;
     $("sum").innerHTML = '<div><b>'+open.length+'</b><span>Open</span></div><div class="'+(over?'hot':'')+'"><b>'+over+'</b><span>Overdue</span></div><div><b>'+wk+'</b><span>Due in 7 days</span></div>';
     $("lockline").textContent = statusLine()+(unlocked?" Editing is unlocked on this phone.":" Viewing only. Unlock editing to add or check off tasks.");
     $("who").innerHTML = '<span>I am</span>'+["Danielle","Brandon"].map(function(n){return '<button class="chip" data-me="'+n+'" aria-pressed="'+(me===n)+'">'+n+'</button>';}).join("");
     $("addBtn").style.display = unlocked?"":"none"; $("catBtn").style.display = unlocked?"":"none";
     $("lockBtn").textContent = unlocked?"Lock editing":"Unlock editing";
-    var F=[["open","Open"],["overdue","Overdue"],["done","Done"]];
-    $("chips").innerHTML = F.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+'<select id="wsel" aria-label="Filter by person responsible"><option value="all">Everyone</option>'+peopleList().filter(function(n){return n!=="Both";}).map(function(n){return '<option'+(who===n?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</select>';
+    var F=[["open","Open ("+open.length+")"],["overdue","Overdue ("+over+")"],["done","Done ("+doneN+")"]];
+    $("chips").innerHTML = F.map(function(f){return '<button class="chip" data-f="'+f[0]+'" aria-pressed="'+(filter===f[0])+'">'+f[1]+'</button>';}).join("")+'<select id="wsel" aria-label="Filter by person responsible"><option value="all">Everyone</option>'+peopleList().filter(function(n){return n!=="Both";}).map(function(n){return '<option'+(n===who?" selected":"")+'>'+esc(n)+'</option>';}).join("")+'</select>';
     var narrow = filter!=="open" || who!=="all";
-    var groups = cats().map(function(c){
-      var all = todos.filter(function(t){return t.property.toLowerCase()===c.toLowerCase();});
-      var shown = all.filter(matches).sort(byDue);
-      var op = all.filter(function(t){return !t.done;}), ov = op.filter(function(t){return t.due && dleft(t.due)<0;});
-      var next = null; op.forEach(function(t){var n=dleft(t.due); if(n!==null && (next===null||n<next)) next=n;});
-      return {name:c, all:all, shown:shown, open:op.length, over:ov.length, done:all.length-op.length, next:next};
-    });
-    groups.sort(function(a,b){
-      if(a.name===GENERAL) return -1; if(b.name===GENERAL) return 1;
-      if(a.name===MAINT) return -1; if(b.name===MAINT) return 1;
-      if((a.over>0)!==(b.over>0)) return a.over>0?-1:1;
-      if((a.open>0)!==(b.open>0)) return a.open>0?-1:1;
-      if(a.next!==null && b.next!==null && a.next!==b.next) return a.next-b.next;
-      if((a.next===null)!==(b.next===null)) return a.next===null?1:-1;
-      return 0;
-    });
     if (!loaded){ $("list").innerHTML='<div class="none">Loading</div>'; return; }
-    $("list").innerHTML = groups.filter(function(g){ return !narrow || g.shown.length; }).map(function(g){
-      var key=g.name.toLowerCase(), isOpen = (key in openMap) ? openMap[key] : (narrow || g.over>0 || g.name===GENERAL || g.name===MAINT);
-      var cls = g.over?"bad":(g.open?"":"empty");
-      var meta = g.open ? pl(g.open,"open task")+(g.over?", "+g.over+" overdue":"")+(g.done?", "+g.done+" done":"") : (g.done? "All done, "+g.done+" finished" : "No tasks yet");
-      var body = g.shown.length ? g.shown.map(taskHtml).join("") : '<div class="none">Nothing here.</div>';
-      var dr = drafts[g.name] || {text:"",due:"",who:""};
-      var quick = unlocked ? '<div class="quick" data-p="'+esc(g.name)+'"><input type="text" autocomplete="off" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'" value="'+esc(dr.text)+'"><input type="date" aria-label="Due date" value="'+esc(dr.due)+'"><select class="qwho" aria-label="Responsible">'+whoOpts(dr.who)+'</select><button class="pbtn" data-act="quick">Add</button></div>' : "";
-      var isCustom = cats0.some(function(c){return c.toLowerCase()===key;}) && !g.all.length;
-      var rmv = unlocked && isCustom ? '<div class="cl"><button class="ghost small danger" data-act="delcat" data-p="'+esc(g.name)+'">Remove this empty drawer</button></div>' : "";
-      var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
-      return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+rmv+'</div></section>';
-    }).join("") || '<div class="none">Nothing matches.</div>';
+    var html = "";
+    var uns = todos.filter(function(t){return tg(t)==="";});
+    var unsShown = uns.filter(matches).sort(byDue);
+    if (unsShown.length){
+      html += '<div class="gbanner gb-uns"><div><div class="gname">Unsorted</div><div class="gmeta">'+pl(uns.filter(function(t){return !t.done;}).length,"open task")+'</div></div></div><p class="gnote">These older tasks are not in a category yet. Tap Edit on each one and pick Construction or Maintenance &amp; Upgrades and a property.</p>'+unsShown.map(taskHtml).join("");
+    }
+    GROUPS.forEach(function(g){
+      var ds = drawerNames(g).map(function(n){return mkDrawer(g,n);});
+      var tot=0, ov=0; ds.forEach(function(d){ tot+=d.open; ov+=d.over; });
+      ds.sort(drawerSort);
+      var shown = ds.filter(function(d){ return !narrow || d.shown.length; });
+      if (narrow && !shown.length) return;
+      html += '<div class="gbanner '+(g===GROUPS[0]?"gb-con":"gb-mu")+'"><div><div class="gname">'+esc(g)+'</div><div class="gmeta">'+pl(tot,"open task")+(ov?", "+ov+" overdue":"")+'</div></div>'+(unlocked?'<button class="gadd" data-act="addprop" data-g="'+esc(g)+'">Add property</button>':'')+'</div>'+shown.map(function(d){return drawerHtml(d,narrow);}).join("");
+    });
+    $("list").innerHTML = html || '<div class="none">Nothing matches.</div>';
   }
   function saveCache(){ try{ localStorage.setItem("dh_todos", JSON.stringify({todos:todos,t:Date.now()})); }catch(e){} }
-  function apply(j){ if(j && Array.isArray(j.cats)){ cats0=j.cats; try{localStorage.setItem("dh_cats",JSON.stringify(cats0));}catch(e){} } if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
+  function apply(j){ if(j && j.groups && Array.isArray(j.groups[GROUPS[0]]) && Array.isArray(j.groups[GROUPS[1]])){ gmap=j.groups; try{localStorage.setItem("dh_groups",JSON.stringify(gmap));}catch(e){} } if(j && Array.isArray(j.todos)){ todos=j.todos; lastSync=Date.now(); mode="live"; loaded=true; saveCache(); } render(); }
   function post(b){ return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j};});}); }
   var lastWrite = 0;
   function refresh(){
@@ -214,7 +231,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
       if (pass && configured && !unlocked) post({action:"verify",passphrase:pass}).then(function(r){ if(r.ok) unlocked=true; else if(r.status===401){ pass=""; try{localStorage.removeItem("dh_pass");}catch(e){} } render(); }).catch(function(){});
     }).catch(function(){ mode = loaded?"cached":"error"; render(); });
   }
-  function errText(r){ var e=r.j&&r.j.error; if(e==="bad_passphrase") return "That passphrase is not right."; if(e==="locked") return "Too many tries. Wait "+Math.ceil((r.j.retryAfterSec||300)/60)+" minutes."; if(e==="not_configured") return "Set up the shared passphrase first from Permits and Licenses in the hub."; if(e==="bad_item") return "Add a task and a property, and use the date picker for the date."; return "Something went wrong. Check your connection and try again."; }
+  function errText(r){ var e=r.j&&r.j.error; if(e==="bad_passphrase") return "That passphrase is not right."; if(e==="locked") return "Too many tries. Wait "+Math.ceil((r.j.retryAfterSec||300)/60)+" minutes."; if(e==="not_configured") return "Set up the shared passphrase first from Permits and Licenses in the hub."; if(e==="bad_item") return "Pick a category and a property, add the task, and use the date picker for the date."; if(e==="not_empty") return "That property still has tasks. Move or delete them first."; return "Something went wrong. Check your connection and try again."; }
   function showErr(m){ var e=$("errbar"); e.textContent=m; e.hidden=!m; if(m) window.scrollTo(0,0); }
   function need(fn){ if(unlocked) return fn(); pending=fn; $("pErr").textContent=""; $("pp1").value=""; $("pdlg").showModal(); }
   function send(body, okMsg){
@@ -228,33 +245,38 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     }).catch(function(){ lastWrite = Date.now(); showErr("NOT SAVED. "+errText({})); });
   }
   function newId(){ return "t"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36); }
-  function openItem(t, prop){
+  function fillGroup(val){ $("f_group").innerHTML = (val?'':'<option value="">Choose a category</option>')+GROUPS.map(function(g){return '<option'+(g===val?" selected":"")+'>'+esc(g)+'</option>';}).join(""); }
+  function fillProps(g,val){ var l=g?drawerNames(g):[]; var has = val && inList(l,val); $("f_property").innerHTML = (has?'':'<option value="">Choose a property</option>')+l.map(function(n){return '<option'+(val&&n.toLowerCase()===val.toLowerCase()?" selected":"")+'>'+esc(n)+'</option>';}).join(""); }
+  function openItem(t, g, prop){
     editingId = t?t.id:null; $("itemErr").textContent="";
     $("dlgTitle").textContent = t?"Edit task":"Add task";
-    $("f_property").value = t?t.property:(prop||GENERAL); $("f_text").value=t?t.text:""; $("f_due").value=t?t.due:""; $("f_who").innerHTML=whoOpts(t?t.who:""); $("f_who_other").style.display="none"; $("f_who_other").value=""; $("f_notes").value=t?t.notes:"";
+    var gv = t ? tg(t) : (g||GROUPS[0]);
+    fillGroup(gv); fillProps(gv, t?t.property:(prop||""));
+    $("f_text").value=t?t.text:""; $("f_due").value=t?t.due:""; $("f_who").innerHTML=whoOpts(t?t.who:""); $("f_who_other").style.display="none"; $("f_who_other").value=""; $("f_notes").value=t?t.notes:"";
     $("delBtn").style.display = t?"":"none";
-    $("plist").innerHTML = cats().map(function(c){return '<option value="'+esc(c)+'">';}).join("");
     $("dlg").showModal();
   }
   $("saveBtn").onclick=function(){
-    var rec={id:editingId||newId(),property:$("f_property").value.trim(),text:$("f_text").value.trim(),due:$("f_due").value,who:($("f_who").value==="__other"?$("f_who_other").value:$("f_who").value).trim(),notes:$("f_notes").value.trim()};
-    if(!rec.property){ $("itemErr").textContent="Pick a property or General."; return; }
+    var rec={id:editingId||newId(),group:$("f_group").value,property:$("f_property").value,text:$("f_text").value.trim(),due:$("f_due").value,who:($("f_who").value==="__other"?$("f_who_other").value:$("f_who").value).trim(),notes:$("f_notes").value.trim()};
+    if(!rec.group){ $("itemErr").textContent="Pick a category."; return; }
+    if(!rec.property){ $("itemErr").textContent="Pick a property."; return; }
     if(!rec.text){ $("itemErr").textContent="Add the task."; return; }
     send({action:"save",item:rec},"Saved").then(function(r){ if(r&&r.ok) $("dlg").close(); else if(r) $("itemErr").textContent=errText(r); });
   };
   $("delBtn").onclick=function(){ if(!editingId||!confirm("Delete this task?")) return; send({action:"delete",id:editingId},"Deleted").then(function(r){ if(r&&r.ok) $("dlg").close(); }); };
   $("cancelBtn").onclick=function(){ $("dlg").close(); };
   $("addBtn").onclick=function(){ openItem(null); };
-  $("catBtn").onclick=function(){ need(function(){ $("cErr").textContent=""; $("c_name").value=""; $("cdlg").showModal(); }); };
+  function openProp(g){ need(function(){ $("cErr").textContent=""; $("c_name").value=""; $("c_group").innerHTML=GROUPS.map(function(x){return '<option'+(x===(g||GROUPS[0])?" selected":"")+'>'+esc(x)+'</option>';}).join(""); $("cdlg").showModal(); }); }
+  $("catBtn").onclick=function(){ openProp(); };
   $("cCancel").onclick=function(){ $("cdlg").close(); };
   $("cSave").onclick=function(){
-    var name=$("c_name").value.trim().replace(/\s+/g," ");
-    if(!name){ $("cErr").textContent="Type a name."; return; }
-    var exists = cats().some(function(c){return c.toLowerCase()===name.toLowerCase();});
-    var shown = (cats().filter(function(c){return c.toLowerCase()===name.toLowerCase();})[0]) || name;
-    var go=function(){ openMap[shown.toLowerCase()]=true; $("cdlg").close(); render(); setTimeout(function(){ var el=document.querySelector('.prop .phead[data-toggle="'+shown.toLowerCase().replace(/"/g,"")+'"]'); if(el&&el.scrollIntoView) el.scrollIntoView({block:"start"}); },50); };
-    if(exists){ toast("That one already exists. Opened it."); go(); return; }
-    send({action:"add_cat",name:name},"Added "+name).then(function(r){ if(r&&r.ok) go(); else if(r) $("cErr").textContent=errText(r); });
+    var g=$("c_group").value, name=$("c_name").value.trim().replace(/\s+/g," ");
+    if(!name){ $("cErr").textContent="Type the address."; return; }
+    var found = gp(g).filter(function(c){return c.toLowerCase()===name.toLowerCase();})[0];
+    var shown = found || name, key=(g+"|"+shown).toLowerCase();
+    var go=function(){ openMap[key]=true; $("cdlg").close(); render(); setTimeout(function(){ var el=document.querySelector('.prop .phead[data-toggle="'+key.replace(/"/g,"")+'"]'); if(el&&el.scrollIntoView) el.scrollIntoView({block:"start"}); },50); };
+    if(found){ toast("That property is already under "+g+". Opened it."); go(); return; }
+    send({action:"add_prop",group:g,name:name},"Added "+name).then(function(r){ if(r&&r.ok) go(); else if(r) $("cErr").textContent=errText(r); });
   };
   $("lockBtn").onclick=function(){ if(unlocked){ pass=""; unlocked=false; try{localStorage.removeItem("dh_pass");}catch(e){} render(); toast("Editing locked"); } else need(function(){}); };
   $("pCancel").onclick=function(){ pending=null; $("pdlg").close(); };
@@ -275,16 +297,18 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     var a=b.dataset.act, id=b.dataset.id, t=todos.find(function(x){return x.id===id;});
     if(a==="toggle"&&t) need(function(){ t.done=!t.done; render(); send({action:"toggle",id:id,done:t.done}, t.done?"Checked off":"Reopened"); });
     if(a==="edit"&&t) need(function(){ openItem(t); });
-    if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), qw=box.querySelector(".qwho"), p=box.dataset.p;
+    if(a==="addprop") openProp(b.dataset.g);
+    if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), qw=box.querySelector(".qwho"), p=box.dataset.p, g=box.dataset.g;
       if(!inp.value.trim()){ inp.focus(); return; }
-      pendingClear=p; send({action:"save",item:{id:newId(),property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }
-    if(a==="delcat"&&confirm("Remove the empty drawer "+b.dataset.p+"?")) send({action:"del_cat",name:b.dataset.p},"Removed");
-    if(a==="clear"&&confirm("Remove all finished tasks for "+b.dataset.p+"?")) send({action:"clear_done",property:b.dataset.p},"Cleared");
+      pendingClear=(g+"|"+p).toLowerCase(); send({action:"save",item:{id:newId(),group:g,property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }
+    if(a==="delprop"&&confirm("Remove the empty property "+b.dataset.p+" from "+b.dataset.g+"?")) send({action:"del_prop",group:b.dataset.g,name:b.dataset.p},"Removed");
+    if(a==="clear"&&confirm("Remove all finished tasks for "+b.dataset.p+"?")) send({action:"clear_done",group:b.dataset.g,property:b.dataset.p},"Cleared");
   });
-  function keepDraft(el){ var box=el.closest&&el.closest(".quick"); if(!box) return; drafts[box.dataset.p]={text:box.querySelector("input[type=text]").value,due:box.querySelector("input[type=date]").value,who:box.querySelector(".qwho").value==="__other"?"":box.querySelector(".qwho").value}; }
+  function keepDraft(el){ var box=el.closest&&el.closest(".quick"); if(!box) return; drafts[(box.dataset.g+"|"+box.dataset.p).toLowerCase()]={text:box.querySelector("input[type=text]").value,due:box.querySelector("input[type=date]").value,who:box.querySelector(".qwho").value==="__other"?"":box.querySelector(".qwho").value}; }
   document.addEventListener("input",function(e){ keepDraft(e.target); });
   document.addEventListener("change",function(e){ keepDraft(e.target);
     if(e.target.id==="wsel"){ who=e.target.value; render(); return; }
+    if(e.target.id==="f_group"){ fillProps(e.target.value,""); return; }
     if(e.target.id==="f_who"){ $("f_who_other").style.display = e.target.value==="__other" ? "" : "none"; return; }
     if(e.target.classList.contains("qwho") && e.target.value==="__other"){ var v=(prompt("Who is responsible?")||"").trim(); var sel=e.target; if(v){ var o=document.createElement("option"); o.textContent=v; o.value=v; sel.insertBefore(o, sel.lastChild); sel.value=v; } else sel.value=""; }
   });
