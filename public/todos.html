@@ -38,6 +38,7 @@ input,select,textarea{font:inherit;color:var(--ink);background:var(--card);borde
 @media (prefers-color-scheme:dark){.gb-con{background:#52626D}.gb-uns{background:#555}}
 .gname{font:700 22px/1.15 var(--serif)}.gmeta{font-size:14px;opacity:.9;margin-top:2px}
 .gadd{background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.multi{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:170px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}.multi label{display:flex;align-items:center;gap:8px;font-size:14.5px;font-weight:600;color:var(--ink);margin:0;padding:6px 4px}.multi input{width:20px;height:20px;padding:0}.multi .none{grid-column:1/3;padding:4px;text-align:left}
 .gnote{margin:0 0 10px;color:var(--muted);font-size:14.5px}
 .prop.con{border-left-color:#5B6F7A}
 .prop.bad .phead{background:var(--amber)}
@@ -90,6 +91,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
 <dialog id="dlg"><div class="dlg">
   <h3 id="dlgTitle">Add task</h3>
   <div class="g2"><div class="f"><label for="f_group">Category</label><select id="f_group"></select></div><div class="f"><label for="f_property">Property</label><select id="f_property"></select></div></div>
+  <div class="f"><label>Also add this task to (optional, makes a separate copy for each property)</label><div id="f_multi" class="multi"></div></div>
   <div class="f"><label for="f_text">Task</label><input id="f_text" maxlength="300" autocomplete="off"></div>
   <div class="g2">
     <div class="f"><label for="f_due">Due date</label><input type="date" id="f_due"></div>
@@ -249,11 +251,12 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   function newId(){ return "t"+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36); }
   function fillGroup(val){ $("f_group").innerHTML = (val?'':'<option value="">Choose a category</option>')+GROUPS.map(function(g){return '<option'+(g===val?" selected":"")+'>'+esc(g)+'</option>';}).join(""); }
   function fillProps(g,val){ var l=g?drawerNames(g):[]; var has = val && inList(l,val); $("f_property").innerHTML = (has?'':'<option value="">Choose a property</option>')+l.map(function(n){return '<option'+(val&&n.toLowerCase()===val.toLowerCase()?" selected":"")+'>'+esc(n)+'</option>';}).join(""); }
+  function fillMulti(g, primary){ var l=g?drawerNames(g).filter(function(n){return n.toLowerCase()!==String(primary||"").toLowerCase();}):[]; $("f_multi").innerHTML = l.length ? l.map(function(n){return '<label><input type="checkbox" value="'+esc(n)+'">'+esc(n)+'</label>';}).join("") : '<div class="none">No other properties in this category.</div>'; }
   function openItem(t, g, prop){
     editingId = t?t.id:null; $("itemErr").textContent="";
     $("dlgTitle").textContent = t?"Edit task":"Add task";
     var gv = t ? tg(t) : (g||GROUPS[0]);
-    fillGroup(gv); fillProps(gv, t?t.property:(prop||""));
+    fillGroup(gv); fillProps(gv, t?t.property:(prop||"")); fillMulti(gv, t?t.property:(prop||""));
     $("f_text").value=t?t.text:""; $("f_due").value=t?t.due:""; $("f_who").innerHTML=whoOpts(t?t.who:""); $("f_who_other").style.display="none"; $("f_who_other").value=""; $("f_notes").value=t?t.notes:"";
     $("delBtn").style.display = t?"":"none";
     $("dlg").showModal();
@@ -263,7 +266,9 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     if(!rec.group){ $("itemErr").textContent="Pick a category."; return; }
     if(!rec.property){ $("itemErr").textContent="Pick a property."; return; }
     if(!rec.text){ $("itemErr").textContent="Add the task."; return; }
-    send({action:"save",item:rec},"Saved").then(function(r){ if(r&&r.ok) $("dlg").close(); else if(r) $("itemErr").textContent=errText(r); });
+    var extras=[].slice.call($("f_multi").querySelectorAll("input:checked")).map(function(x){return x.value;});
+    var req = extras.length ? {action:"save_many",items:[rec].concat(extras.map(function(n){ return {id:newId(),group:rec.group,property:n,text:rec.text,due:rec.due,who:rec.who,notes:rec.notes,by:me}; }))} : {action:"save",item:rec};
+    send(req, extras.length ? "Saved in "+(extras.length+1)+" properties" : "Saved").then(function(r){ if(r&&r.ok) $("dlg").close(); else if(r) $("itemErr").textContent=errText(r); });
   };
   $("delBtn").onclick=function(){ if(!editingId||!confirm("Delete this task?")) return; send({action:"delete",id:editingId},"Deleted").then(function(r){ if(r&&r.ok) $("dlg").close(); }); };
   $("cancelBtn").onclick=function(){ $("dlg").close(); };
@@ -311,7 +316,8 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
   document.addEventListener("input",function(e){ keepDraft(e.target); });
   document.addEventListener("change",function(e){ keepDraft(e.target);
     if(e.target.id==="wsel"){ who=e.target.value; render(); return; }
-    if(e.target.id==="f_group"){ fillProps(e.target.value,""); return; }
+    if(e.target.id==="f_group"){ fillProps(e.target.value,""); fillMulti(e.target.value,""); return; }
+    if(e.target.id==="f_property"){ fillMulti($("f_group").value, e.target.value); return; }
     if(e.target.id==="f_who"){ $("f_who_other").style.display = e.target.value==="__other" ? "" : "none"; return; }
     if(e.target.classList.contains("qwho") && e.target.value==="__other"){ var v=(prompt("Who is responsible?")||"").trim(); var sel=e.target; if(v){ var o=document.createElement("option"); o.textContent=v; o.value=v; sel.insertBefore(o, sel.lastChild); sel.value=v; } else sel.value=""; }
   });

@@ -100,6 +100,20 @@ export async function handleTodos(req, store, now = Date.now()) {
     if (i > -1) todos[i] = it; else { if (todos.length >= MAX_ITEMS) return json({ error: "full" }, 400); it.num = maxNum + 1; todos.push(it); }
     return save();
   }
+  if (action === "save_many") {
+    const list = Array.isArray(body.items) ? body.items : [];
+    if (!list.length || list.length > 60) return json({ error: "bad_item" }, 400);
+    const staged = [];
+    for (const raw of list) {
+      const i = todos.findIndex((x) => x.id === (raw && raw.id));
+      const it = cleanTodo(raw, i > -1 ? todos[i] : null);
+      if (!it) return json({ error: "bad_item" }, 400);
+      staged.push({ i, it });
+    }
+    if (todos.length + staged.length > MAX_ITEMS) return json({ error: "full" }, 400);
+    for (const { i, it } of staged) { if (i > -1) todos[i] = it; else { it.num = ++maxNum; todos.push(it); } }
+    return save();
+  }
   if (action === "toggle") {
     const t = todos.find((x) => x.id === body.id);
     if (!t) return json({ error: "not_found", todos, groups }, 404);
