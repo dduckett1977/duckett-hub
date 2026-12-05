@@ -187,8 +187,10 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     var dr = drafts[key] || {text:"",due:"",who:""};
     var quick = unlocked ? '<div class="quick" data-g="'+esc(g.group)+'" data-p="'+esc(g.name)+'"><input type="text" autocomplete="off" maxlength="300" placeholder="Add a task" aria-label="New task for '+esc(g.name)+'" value="'+esc(dr.text)+'"><input type="date" aria-label="Due date" value="'+esc(dr.due)+'"><select class="qwho" aria-label="Responsible">'+whoOpts(dr.who)+'</select><button class="pbtn" data-act="quick">Add</button></div>' : "";
     var rmv = unlocked && !g.all.length ? '<div class="cl"><button class="ghost small danger" data-act="delprop" data-g="'+esc(g.group)+'" data-p="'+esc(g.name)+'">Remove this empty property</button></div>' : "";
+    var other = g.group===GROUPS[0]?GROUPS[1]:GROUPS[0];
+    var mv = unlocked ? '<div class="cl"><button class="ghost small" data-act="moveprop" data-g="'+esc(g.group)+'" data-to="'+esc(other)+'" data-p="'+esc(g.name)+'">Move to '+esc(other)+'</button></div>' : "";
     var clr = unlocked && g.done ? '<div class="cl"><button class="ghost small" data-act="clear" data-g="'+esc(g.group)+'" data-p="'+esc(g.name)+'">Clear '+g.done+' done</button></div>' : "";
-    return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+rmv+'</div></section>';
+    return '<section class="prop '+cls+'"><button class="phead" data-toggle="'+esc(key)+'" aria-expanded="'+isOpen+'"><span><span class="paddr">'+esc(g.name)+'</span><span class="pmeta">'+esc(meta)+'</span></span><span class="chev" aria-hidden="true">&#9662;</span></button><div class="pbody"'+(isOpen?"":" hidden")+'>'+body+quick+clr+mv+rmv+'</div></section>';
   }
   function render(){
     var open = todos.filter(function(t){return !t.done;});
@@ -298,6 +300,7 @@ dialog::backdrop{background:rgba(10,30,18,.6)}
     if(a==="toggle"&&t) need(function(){ t.done=!t.done; render(); send({action:"toggle",id:id,done:t.done}, t.done?"Checked off":"Reopened"); });
     if(a==="edit"&&t) need(function(){ openItem(t); });
     if(a==="addprop") openProp(b.dataset.g);
+    if(a==="moveprop" && confirm("Move "+b.dataset.p+" to "+b.dataset.to+"? Its tasks move with it.")) need(function(){ send({action:"move_prop",from:b.dataset.g,to:b.dataset.to,name:b.dataset.p},"Moved to "+b.dataset.to).then(function(r){ if(r&&r.ok){ openMap[(b.dataset.to+"|"+b.dataset.p).toLowerCase()]=true; render(); } }); });
     if(a==="quick"){ var box=b.closest(".quick"), inp=box.querySelector("input[type=text]"), d=box.querySelector("input[type=date]"), qw=box.querySelector(".qwho"), p=box.dataset.p, g=box.dataset.g;
       if(!inp.value.trim()){ inp.focus(); return; }
       pendingClear=(g+"|"+p).toLowerCase(); send({action:"save",item:{id:newId(),group:g,property:p,text:inp.value.trim(),due:d.value,who:qw.value.trim(),notes:""}},"Added"); }

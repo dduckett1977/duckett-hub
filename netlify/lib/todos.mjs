@@ -125,6 +125,17 @@ export async function handleTodos(req, store, now = Date.now()) {
     groups[g] = groups[g].filter((p) => !same(p, name));
     return save();
   }
+  if (action === "move_prop") {
+    const from = String(body.from || ""), to = String(body.to || ""), name = String(body.name || "");
+    if (!GROUPS.includes(from) || !GROUPS.includes(to) || from === to || !name) return json({ error: "bad_item" }, 400);
+    const exact = groups[from].find((p) => same(p, name)) || todos.find((t) => groupOf(t, groups) === from && same(t.property, name))?.property;
+    if (!exact) return json({ error: "bad_item" }, 400);
+    // Tasks keep working: stamp the old group onto untagged tasks first, then switch them over.
+    todos.forEach((t) => { if (same(t.property, name) && groupOf(t, groups) === from) t.group = to; });
+    groups[from] = groups[from].filter((p) => !same(p, name));
+    if (!groups[to].some((p) => same(p, name))) groups[to].push(exact);
+    return save();
+  }
   if (action === "clear_done") {
     const g = String(body.group || ""), p = String(body.property || "");
     todos = todos.filter((x) => !(x.done && same(x.property, p) && groupOf(x, groups) === g));
