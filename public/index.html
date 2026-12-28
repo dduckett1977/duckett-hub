@@ -246,7 +246,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
     <div class="f"><label for="f_number" id="numLabel">Permit number</label><input id="f_number"></div>
     <div class="f"><label for="f_entity">Owner entity</label><input id="f_entity"></div>
   </div>
-  <div class="f" id="permitTypeRow" style="display:none"><label for="f_ptype">Permit type</label><select id="f_ptype"><option value="">Choose one</option><option>Building</option><option>Electrical</option><option>Plumbing</option><option>Electrical and Plumbing</option><option>Mechanical</option><option>Demolition</option><option>Other</option></select></div>
+  <div class="f" id="permitTypeRow" style="display:none"><label for="f_ptype">Permit type</label><select id="f_ptype"><option value="">Choose one</option><option>Building</option><option>Electrical</option><option>Plumbing</option><option>Electrical and Plumbing</option><option value="Mechanical">HVAC (Mechanical)</option><option>Demolition</option><option>Other</option></select></div>
   <div class="g2">
     <div class="f"><label for="f_issued">Issued or approved</label><input type="date" id="f_issued"></div>
     <div class="f"><label for="f_expires">Expires</label><input type="date" id="f_expires"></div>
@@ -331,6 +331,9 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   var items = [], configured = true, loaded = false, mode = "loading", lastSync = null;
   var pass = "", unlocked = false, filter = "all", openMap = {}, editingId = null;
   var FIELDS = ["kind","status","address","number","entity","ptype","issued","expires","link","notes"];
+  // Shows Mechanical permits as HVAC, and names the permit type wherever a permit is listed.
+  function typeName(t){ return t === "Mechanical" ? "HVAC" : t; }
+  function kindLabel(it){ return it.kind === "Permit" && it.ptype ? typeName(it.ptype) + " permit" : it.kind; }
   try {
     pass = localStorage.getItem("dh_pass") || "";
     var cc = JSON.parse(localStorage.getItem("dh_cache") || "null");
@@ -368,7 +371,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   function renderAlert(){
     var el = $("hubalert");
     if (!loaded){ el.innerHTML = '<div class="alert ok"><h2>Checking permits</h2><p>Loading the live list.</p></div>'; return; }
-    var rows = items.filter(function(it){ return it.expires && !inactive(it); }).map(function(it){ return {a:it.address,k:it.kind,num:it.number,iso:it.expires,n:dleft(it.expires)}; }).sort(function(x,y){ return x.n-y.n; });
+    var rows = items.filter(function(it){ return it.expires && !inactive(it); }).map(function(it){ return {a:it.address,k:kindLabel(it),num:it.number,iso:it.expires,n:dleft(it.expires)}; }).sort(function(x,y){ return x.n-y.n; });
     var hot = rows.filter(function(r){ return r.n <= WARN; });
     var h;
     if (hot.length){
@@ -419,7 +422,7 @@ footer{max-width:760px;margin:0 auto;padding:0 18px 32px;color:var(--muted);font
   function itemCard(it){
     var s = state(it);
     var acts = unlocked ? '<div class="acts"><button class="ghost small" data-act="edit" data-id="'+esc(it.id)+'">Edit</button><button class="ghost small danger" data-act="del" data-id="'+esc(it.id)+'">Delete</button></div>' : "";
-    var label = it.kind + (it.kind === "Permit" && it.ptype ? ", "+it.ptype : "");
+    var label = it.kind + (it.kind === "Permit" && it.ptype ? ", "+typeName(it.ptype) : "");
     var link = it.link && /^https:\/\//i.test(it.link) ? '<a class="dlink" href="'+esc(it.link)+'" target="_blank" rel="noopener noreferrer">Open document</a>' : "";
     return '<article class="item '+s.cls+'"><div class="inn"><div class="kind">'+esc(label)+'</div>'+
       '<div class="inum">'+esc(it.number || "No number yet")+'</div>'+(it.entity ? '<div class="meta">'+esc(it.entity)+'</div>' : '')+
