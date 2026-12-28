@@ -1,6 +1,6 @@
 // One time updates applied to the live list the first time the function runs after a deploy.
 // Matches by permit number: an existing record only gets its expiration (and a note) updated,
-// a missing record is added. Each migration key runs once, then is remembered in the store.
+// a missing record is added. A migration marked replace swaps in the whole record; one marked addOnly leaves existing records alone. Each migration key runs once, then is remembered in the store.
 const EST = " Expiration is an estimate (6 months from the 11/06/2026 extension). Confirm on the city portal and edit if it differs.";
 export const MIGRATIONS = [
   { key: "2026-12-01-permit-extensions", items: [
@@ -14,13 +14,27 @@ export const MIGRATIONS = [
   ]},
   { key: "2026-12-08-permit-1423-mcculloh-facade-deck-hvac", items: [
     {id:"permit-BRCM-26-022116",kind:"Permit",status:"Issued",address:"1423 McCulloh St",number:"BRCM-26-022116",entity:"Druid Hill 11, LLC",ptype:"Building and HVAC",issued:"2026-11-09",expires:"2027-11-09",link:"",notes:"Applicant Duckett Management. Maryland Home Improvement Contractor: Danielle Duckett, license 170398. HVAC master contractor Brian K Miller, license 50701. Work cost $65,000. CHAP facade work: front masonry and stoop cleaned by the gentlest means only (no sandblasting or high pressure washing), wood repairs to cornice, windows, door and transom trim with Dutchman repairs, basement door replaced, two wrought railings at the basement stairwell, lantern sconce, mailbox, camera and intercom mounted to the door surround only, paint colors SW6258 Tricorn Black and SW6523 Denim. Rear: 3 story pressure treated deck with stair to grade, window openings converted to doors at floors 2 and 3, new rear doors at the basement and floor 1, eight new windows. The scope text on the printed permit is cut off after the window line. Mechanical fees for two 3 ton AC systems. Block/Lot 0378 020. Fees $191, balance $0. Required inspections: alterations framing, insulation, final. Decks footing and final. Mechanical rough in and final."}
+  ]},
+  { key: "2026-12-28-permit-1421-mcculloh-swo", replace: true, items: [
+    {id:"permit-BRCM-26-023140",kind:"Permit",status:"Issued",address:"1421 McCulloh St",number:"BRCM-26-023140",entity:"Druid Hill 3 LLC",ptype:"Building",issued:"2026-12-28",expires:"2027-06-26",link:"",notes:"From the city permit PDF Danielle sent Dec 28, 2026. Resolves the inherited stop work order: replacement windows and rear wall completion (done by the prior owner before purchase), plus exterior wall insulation to R-20. Applicant Duckett Management. Maryland Home Improvement Contractor Danielle Duckett, license 170398. Work cost $0. Zoning: same size, same location. Block/Lot 0378 021. Fees $128, balance $0. Required inspections for alterations: framing, insulation, final."}
+  ]},
+  { key: "2026-12-28-permits-added-dec-21", addOnly: true, items: [
+    {"id": "permit-BRCM-26-005875", "kind": "Permit", "status": "Issued", "address": "1713 Druid Hill Ave", "number": "BRCM-26-005875", "entity": "Druid Hill Dev Limited Liability Company", "ptype": "Mechanical", "issued": "2026-04-09", "expires": "2026-10-06", "link": "", "notes": "From the city permit PDF in Dropbox. HVAC master contractor Brian K Miller, license 50701. Work cost $10,000. Two 2 ton heat pumps with two 2 ton air handlers, two bath fans and two dryer vents. Parent permit BRCM-25-020042. Fees $209, balance $0. The printed expiration has passed and this permit was not in the Nov 2026 reinstatement emails, so check its status in E-Permits."},
+    {"id": "permit-BRCM-26-019199", "kind": "Permit", "status": "Issued", "address": "1905 McCulloh St", "number": "BRCM-26-019199", "entity": "Druid Hill 5, LLC", "ptype": "Electrical and Plumbing", "issued": "2026-09-19", "expires": "2027-03-18", "link": "", "notes": "From the city permit PDF you sent Dec 21, 2026. Applicant Stanley Harris. Plumbing contractor Darnell Winkey, license 6999. Electrical contractor William Thigpen, license M4789. Work cost $8,500. Two 200 amp services, 37 circuits, 75 fixtures and devices, 31 plumbing fixtures, water and waste reconstruct, 2 electric hot water heaters. Block/Lot 0323 031. Fees paid, balance $0. Electrical and plumbing permits require rough in and final inspections."},
+    {"id": "permit-BRCM-26-019200", "kind": "Permit", "status": "Issued", "address": "1923 Druid Hill Ave", "number": "BRCM-26-019200", "entity": "Druid Hill 8 LLC", "ptype": "Electrical and Plumbing", "issued": "2026-09-19", "expires": "2027-03-18", "link": "", "notes": "From the city permit PDF you sent Dec 21, 2026. Applicant Stanley Harris. Plumbing contractor Darnell Winkey, license 6999. Electrical contractor William Thigpen, license M4789. Work cost $8,500. 31 plumbing fixtures, water and waste reconstruct, 2 electric hot water heaters, 37 circuits, two 200 amp services, 75 fixtures and devices. Block/Lot 0322 033. Fees paid, balance $0. Electrical and plumbing permits require rough in and final inspections."},
+    {"id": "permit-BRCM-26-019201", "kind": "Permit", "status": "Issued", "address": "1937 Druid Hill Ave", "number": "BRCM-26-019201", "entity": "Druid Hill 3, LLC", "ptype": "Electrical and Plumbing", "issued": "2026-09-19", "expires": "2027-03-18", "link": "", "notes": "From the city permit PDF you sent Dec 21, 2026. Applicant Stanley Harris. Plumbing contractor Darnell Winkey, license 6999. Electrical contractor William Thigpen, license M4789. Work cost $8,500. Two 200 amp services, 37 circuits, 75 fixtures and devices, 31 plumbing fixtures, water and waste reconstruct, 2 electric hot water heaters. Block/Lot 0322 026. Fees $605, balance $0. Electrical and plumbing permits require rough in and final inspections."},
+    {"id": "permit-BRCM-26-021940", "kind": "Permit", "status": "In review", "address": "1421 McCulloh St", "number": "BRCM-26-021940", "entity": "Druid Hill 3 LLC", "ptype": "Mechanical", "issued": "", "expires": "", "link": "", "notes": "HVAC (one and two family combo permit), a child of building permit BRCM-26-006886. Brandon told DHCD on Nov 10, 2026 that this was the permit being held up. No issued copy found."}
   ]}
 ];
 
 export function applyMigration(items, m) {
   for (const it of m.items) {
     const i = items.findIndex((x) => x.number === it.number || x.id === it.id);
-    if (i > -1) {
+    if (i > -1 && m.addOnly) {
+      continue;
+    } else if (i > -1 && m.replace) {
+      items[i] = { ...it };
+    } else if (i > -1) {
       const old = items[i];
       items[i] = { ...old, expires: it.expires, notes: (old.notes ? old.notes + " " : "") + it.notes };
     } else items.push({ ...it });
